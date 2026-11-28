@@ -53,7 +53,8 @@ data class Module(
     val hasWebUI: Boolean by lazy {
         val webroot = SuFile(path.webrootDir)
         val index = webroot.resolve("index.html")
-        webroot.exists() && index.isFile
+        val bundle = webroot.resolve("bundle.mx")
+        (bundle.exists() && bundle.isFile) || (webroot.exists() && index.isFile)
     }
 //
 //    val state: ModuleState by lazy {

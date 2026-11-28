@@ -6,10 +6,12 @@ import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.mutableStateMapOf
 import com.dergoogler.mmrl.ext.isNotNullOrBlank
+import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile
 import dev.mmrlx.nio.SuFile
 import dev.mmrlx.nio.readText
 import dev.mmrlx.nio.writeText
 import dev.mmrlx.utilities.security.ContentSecurityPolicyManager
+import dev.mmrlx.webui.bundle.Bundle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.IgnoredOnParcel
@@ -36,12 +38,36 @@ class WebrootConfig(
     private val module: Module,
 ) {
 
+    private interface WebRootConfigFile {
+        fun exists(): Boolean
+        fun isFile(): Boolean
+        fun readText(): String
+    }
+
     @Contextual
     @IgnoredOnParcel
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val sourceConfigFile: SuFile
-        get() = SuFile(module.path.webrootConfig)
+    private val sourceConfigFile: WebRootConfigFile
+        get() {
+            val bundleFile = SuFile(module.path.webrootDir, "bundle.mx")
+            if (bundleFile.exists() && bundleFile.isFile) {
+                val bundleConfigFile = Bundle(bundleFile).file("config.json")
+                return object : WebRootConfigFile {
+                    override fun exists(): Boolean = bundleConfigFile.exists()
+                    override fun isFile(): Boolean = bundleConfigFile.isFile()
+                    override fun readText(): String = bundleConfigFile.inputStream()
+                        .use { it?.bufferedReader()?.readText() ?: "{}" }
+                }
+            }
+
+            val configFile = SuFile(module.path.webrootConfig)
+            return object : WebRootConfigFile {
+                override fun exists(): Boolean = configFile.exists()
+                override fun isFile(): Boolean = configFile.isFile()
+                override fun readText(): String = configFile.readText()
+            }
+        }
 
     private val destConfigFile: SuFile
         get() = SuFile(module.path.configDir, "config.webroot.json")
@@ -246,7 +272,7 @@ class WebrootConfig(
 
             val source = sourceConfigFile
 
-            if (source.exists() && source.isFile) {
+            if (source.exists() && source.isFile()) {
                 json.parseToJsonElement(source.readText())
                     .let { it as? JsonObject }
                     ?.forEach { (key, value) ->
@@ -404,21 +430,24 @@ fun WebrootConfig.toJSONObject() = JSONObject().apply {
 
 fun WebrootConfig.getFileHeaders(
     baseUri: Uri,
-    file: SuFile,
+    file: WebRootFile?,
     isHtml: Boolean,
 ): MutableMap<String, String> {
     val configHeaders = get("responseHeaders", JsonObject(emptyMap()))
 
-    var matchedHeaders: Map<String, String>? = configHeaders[file.name]
+    var matchedHeaders: Map<String, String>? = configHeaders[file?.name]
         ?.jsonObject
         ?.toHeaderMap(baseUri)
-        ?.also { Log.d("webrootPathHandler", "Exact match for ${file.name}: $it") }
+        ?.also { Log.d("webrootPathHandler", "Exact match for ${file?.name}: $it") }
 
     if (matchedHeaders == null) {
         for ((pattern, element) in configHeaders.entries) {
             val regex = pattern.globToRegex()
-            val matches = regex.matches(file.name)
-            Log.d("webrootPathHandler", "Pattern '$pattern' (Regex: $regex) vs '${file.name}': $matches")
+            val matches = regex.matches(file?.name ?: "[NULL]")
+            Log.d(
+                "webrootPathHandler",
+                "Pattern '$pattern' (Regex: $regex) vs '${file?.name}': $matches"
+            )
             if (matches) {
                 matchedHeaders = element.jsonObject.toHeaderMap(baseUri)
                 Log.d("webrootPathHandler", "Glob match! Headers: $matchedHeaders")

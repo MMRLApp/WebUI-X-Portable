@@ -10,6 +10,9 @@ import com.dergoogler.mmrl.wx.ui.webui.module
 import com.dergoogler.mmrl.wx.ui.webui.sufile
 import com.dergoogler.mmrl.wx.ui.webui.util.Injection
 import com.dergoogler.mmrl.wx.ui.webui.util.InjectionType
+import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile
+import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile.Companion.extension
+import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile.Companion.toWebRootFile
 import com.dergoogler.mmrl.wx.ui.webui.util.addInjection
 import com.dergoogler.mmrl.wx.ui.webui.util.asResponse
 import com.dergoogler.mmrl.wx.ui.webui.util.errorResponse
@@ -17,7 +20,21 @@ import dev.mmrlx.nio.SuFile
 import dev.mmrlx.nio.inputStream
 import dev.mmrlx.webui.RouteRegistry
 import dev.mmrlx.webui.WebUIInsets
+import dev.mmrlx.webui.bundle.Bundle
 import java.io.IOException
+
+fun RouteRegistry.webrootFile(dir: SuFile): WebRootFile {
+    val bundleFile = sufile(dir, "bundle.mx")
+
+    return if (bundleFile.exists()) {
+        settings.debug = false
+        Log.d("HH", "BUNDLE")
+        Bundle(bundleFile).file("").toWebRootFile()
+    } else {
+        Log.d("HH", "PLAIN")
+        dir.toWebRootFile()
+    }
+}
 
 fun RouteRegistry.webrootPathHandler(dir: String) {
     val configBase = module.path.configDir
@@ -31,6 +48,9 @@ fun RouteRegistry.webrootPathHandler(dir: String) {
     val directory = sufile(
         sufile(dir).getCanonicalDirPath()
     )
+
+    val f = webrootFile(directory)
+
 
     val config = module.webrootConfig
 
@@ -94,22 +114,18 @@ fun RouteRegistry.webrootPathHandler(dir: String) {
                 ).removePrefix("/")
 
         try {
-            val file = directory.getCanonicalFileIfChild(path) ?: run {
+            val file = f.getCanonicalFileIfChild(path) ?: run {
                 Log.e(
                     "webrootPathHandler",
-                    "The requested file: $path is outside the mounted directory: $directory",
+                    "The requested file: $path is outside the mounted directory: $f",
                 )
 
                 return@route forbiddenResponse
             }
 
             // History fallback.
-            if (!file.exists() && config.historyFallback) {
-                val fallbackFile = sufile(
-                    directory,
-                    config.historyFallbackFile,
-                )
-
+            val fallbackFile = file.getCanonicalFileIfChild(config.historyFallbackFile)
+            if (fallbackFile != null && !file.exists() && config.historyFallback) {
                 val fallbackResponse = fallbackFile.asResponse()
 
                 val headers = config.getFileHeaders(
@@ -118,8 +134,11 @@ fun RouteRegistry.webrootPathHandler(dir: String) {
                     isHtml = true,
                 )
 
-                headers["ETag"] =
-                    "${fallbackFile.length()}-${fallbackFile.lastModified()}"
+                if (fallbackFile.lastModified() != -1L) {
+
+                    headers["ETag"] =
+                        "${fallbackFile.length()}-${fallbackFile.lastModified()}"
+                }
 
                 fallbackResponse.setResponseHeaders(headers)
 
@@ -184,7 +203,7 @@ fun RouteRegistry.webrootPathHandler(dir: String) {
             headers["ETag"] =
                 "${file.length()}-${file.lastModified()}"
 
-            response.setResponseHeaders(headers)
+            response.responseHeaders = headers
 
             return@route response
         } catch (e: IOException) {

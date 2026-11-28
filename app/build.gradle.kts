@@ -17,7 +17,12 @@ val basePackageName = "$mmrlBaseApplicationId.wx"
 
 android {
     namespace = basePackageName
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+
 
     defaultConfig {
         applicationId = namespace
@@ -308,6 +313,7 @@ dependencies {
     implementation(libs.mmrlx.webui.core)
     implementation(libs.mmrlx.webui.overlay)
     implementation(libs.mmrlx.webui.dex)
+    implementation(libs.mmrlx.bundle)
     implementation(libs.mmrlx.nio)
 
     implementation("com.github.MMRLApp.RootThread:thread:0.0.3")
