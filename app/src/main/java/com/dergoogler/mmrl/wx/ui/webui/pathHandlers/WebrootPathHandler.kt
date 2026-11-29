@@ -12,6 +12,7 @@ import com.dergoogler.mmrl.wx.ui.webui.util.Injection
 import com.dergoogler.mmrl.wx.ui.webui.util.InjectionType
 import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile
 import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile.Companion.extension
+import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile.Companion.isETagSupported
 import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile.Companion.toWebRootFile
 import com.dergoogler.mmrl.wx.ui.webui.util.addInjection
 import com.dergoogler.mmrl.wx.ui.webui.util.asResponse
@@ -138,13 +139,12 @@ fun RouteRegistry.webrootPathHandler(dir: String) {
                     isHtml = true,
                 )
 
-                if (fallbackFile.lastModified() != -1L) {
-
+                if (fallbackFile.isETagSupported) {
                     headers["ETag"] =
                         "${fallbackFile.length()}-${fallbackFile.lastModified()}"
                 }
 
-                fallbackResponse.setResponseHeaders(headers)
+                fallbackResponse.responseHeaders = headers
 
                 return@route fallbackResponse
             }
@@ -204,8 +204,10 @@ fun RouteRegistry.webrootPathHandler(dir: String) {
                     "public, max-age=${config.cachingMaxAge}"
             }
 
-            headers["ETag"] =
-                "${file.length()}-${file.lastModified()}"
+            if (file.isETagSupported) {
+                headers["ETag"] =
+                    "${file.length()}-${file.lastModified()}"
+            }
 
             response.responseHeaders = headers
 

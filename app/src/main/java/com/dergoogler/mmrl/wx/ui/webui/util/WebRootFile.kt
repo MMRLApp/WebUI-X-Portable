@@ -196,5 +196,6 @@ interface WebRootFile {
         val WebRootFile.extension: String
             get() = name.substringAfterLast('.', "")
 
+        val WebRootFile.isETagSupported get() = this.lastModified() != -1L
     }
 }
