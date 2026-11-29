@@ -49,7 +49,7 @@ private class KernelSUShell(private val webui: WebUI) : WebUI by webui {
     }
 
     fun createRootShell(globalMnt: Boolean = false): Shell {
-        //Shell.enableVerboseLogging = settings.debug
+        Shell.enableVerboseLogging = settings.debug
 
         val builder = Shell.Builder.create()
         if (globalMnt) builder.setFlags(Shell.FLAG_MOUNT_MASTER)
