@@ -69,6 +69,28 @@ fun JavaScriptRegistry.fileSystemInterface() = namespace("fs") {
         sufile(path).writeText(data, charset, flags, mode)
     }
 
+    dangerousAsyncFunction("rm", Permissions.MX.IO) {
+        val path = checkString(0)
+        sufile(path).delete()
+    }
+
+    dangerousAsyncFunction("rmdir", Permissions.MX.IO) {
+        val path = checkString(0)
+        sufile(path).deleteRecursively()
+    }
+
+    dangerousAsyncFunction("rename", Permissions.MX.IO) {
+        val path = checkString(0)
+        val deskPath = checkString(1)
+        sufile(path).renameTo(sufile(deskPath))
+    }
+
+    dangerousFunction("renameSync", Permissions.MX.IO) {
+        val path = checkString(0)
+        val deskPath = checkString(1)
+        sufile(path).renameTo(sufile(deskPath))
+    }
+
     dangerousAsyncFunction("access", Permissions.MX.IO) {
         val path = checkString(0)
         val mode = checkAccessMode(1)
@@ -84,7 +106,7 @@ fun JavaScriptRegistry.fileSystemInterface() = namespace("fs") {
 
 private fun JavaScriptFunctionScope.checkAccessMode(index: Int): Int {
     val mode = checkInt(index)
-    require(mode == OsConstants.W_OK || mode == OsConstants.R_OK || mode == OsConstants.X_OK) {
+    require(mode == OsConstants.W_OK || mode == OsConstants.R_OK || mode == OsConstants.X_OK || mode == OsConstants.F_OK) {
         "Invalid access mode"
     }
     return mode
