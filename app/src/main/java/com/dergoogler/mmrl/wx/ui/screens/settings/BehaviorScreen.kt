@@ -1,15 +1,11 @@
 package com.dergoogler.mmrl.wx.ui.screens.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import com.dergoogler.mmrl.wx.R
-import com.dergoogler.mmrl.wx.datastore.model.WebUILaunchMode
 import com.dergoogler.mmrl.wx.ui.component.SettingsPage
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import dev.mmrlx.compose.ui.list.component.InputDialogItem
-import dev.mmrlx.compose.ui.list.component.RadioDialogItem
-import dev.mmrlx.compose.ui.list.component.RadioDialogOption
 import dev.mmrlx.compose.ui.list.component.SwitchItem
 import dev.mmrlx.compose.ui.list.component.item.Description
 import dev.mmrlx.compose.ui.list.component.item.DialogDescription
@@ -43,6 +39,7 @@ fun BehaviorScreen() = SettingsPage(R.string.behavior) { prefs, update ->
         Description(R.string.settings_allow_fullscreen_webui_desc)
     }
 
+/*
     SwitchItem(
         enabled = prefs.webuiLaunchMode == WebUILaunchMode.SEPARATE_PROCESS,
         checked = prefs.forceKillWebUIProcess && prefs.webuiLaunchMode == WebUILaunchMode.SEPARATE_PROCESS,
@@ -78,6 +75,7 @@ fun BehaviorScreen() = SettingsPage(R.string.behavior) { prefs, update ->
         Title(R.string.webui_launch_mode)
         Description(R.string.choose_the_way_you_launch_a_webui)
     }
+*/
 
     InputDialogItem(
         value = prefs.adbPath,
