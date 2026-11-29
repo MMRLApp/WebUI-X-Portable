@@ -1,9 +1,7 @@
 package com.dergoogler.mmrl.wx.ui.screens.modules.components
 
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -14,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,7 +45,6 @@ import dev.mmrlx.compose.ui.icon.Icon
 import dev.mmrlx.compose.ui.scaffold.PositionLayout
 import dev.mmrlx.compose.ui.text.FormatText
 import dev.mmrlx.compose.ui.theme.MMRLXTheme
-import dev.mmrlx.nio.inputStream
 
 /**
  * [onClick] is only executed when the WebUI can be accessed
@@ -90,159 +89,160 @@ internal fun ModuleItem0(
                 ) else Modifier
             )
     ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        if (menu.showCover && module.banner != null) {
-            module.banner.exists { cover ->
-                LocalCover(
-                    modifier = Modifier.fadingEdge(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black,
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (menu.showCover) {
+                module.banner?.let { cover ->
+                    if (!cover.exists()) return@let
+                    LocalCover(
+                        modifier = Modifier.fadingEdge(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Black,
+                                ),
+                                startY = Float.POSITIVE_INFINITY,
+                                endY = 0f
                             ),
-                            startY = Float.POSITIVE_INFINITY,
-                            endY = 0f
                         ),
-                    ),
-                    inputStream = cover.inputStream(),
-                )
+                        inputStream = cover.inputStream(),
+                    )
+                }
             }
-        }
 
-        PositionLayout {
-            indicator?.let {
-                Box(
+            PositionLayout {
+                indicator?.let {
+                    Box(
+                        modifier = Modifier
+                            .absolute(alignment = Alignment.Center),
+                        content = it
+                    )
+                }
+
+                Column(
                     modifier = Modifier
-                        .absolute(alignment = Alignment.Center),
-                    content = it
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .relative()
-                    .padding(16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.padding(bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        .relative()
+                        .padding(16.dp),
                 ) {
-                    if (menu.showIcon) {
-                        Avatar(
-                            initials = module.name.take(
-                                2
-                            ).uppercase(),
-                            size = 36.dp,
-                            painter = module.icon?.toPainter()
-                        )
-                    }
-
-                    Column {
-                        FormatText(
-                            text = buildString {
-                                if (module.metaModule) {
-                                    append("%y ")
-                                }
-                                append(module.name)
-                            },
-                            style = MMRLXTheme.typography.titleSmall
-                        ) {
-                            if (module.metaModule) {
-                                composable {
-                                    Badge(
-                                        text = "M",
-                                        variant = BadgeVariant.Secondary,
-                                    )
-                                }
-                            }
+                    Row(
+                        modifier = Modifier.padding(bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        if (menu.showIcon) {
+                            Avatar(
+                                initials = module.name.take(
+                                    2
+                                ).uppercase(),
+                                size = 36.dp,
+                                painter = module.icon?.toPainter()
+                            )
                         }
 
-                        Text(
-                            text = "${module.author}, ${module.versionDisplay}",
+                        Column {
+                            FormatText(
+                                text = buildString {
+                                    if (module.metaModule) {
+                                        append("%y ")
+                                    }
+                                    append(module.name)
+                                },
+                                style = MMRLXTheme.typography.titleSmall
+                            ) {
+                                if (module.metaModule) {
+                                    composable {
+                                        Badge(
+                                            text = "M",
+                                            variant = BadgeVariant.Secondary,
+                                        )
+                                    }
+                                }
+                            }
+
+                            Text(
+                                text = "${module.author}, ${module.versionDisplay}",
+                                style = MMRLXTheme.typography.labelSmall,
+                                color = MMRLXTheme.colors.mutedForeground
+                            )
+                        }
+                    }
+
+                    Text(
+                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                        text = module.description,
+                        style = MMRLXTheme.typography.bodySmall
+                    )
+
+                    val stats = remember(menu) {
+                        buildString {
+                            if (menu.showSize) {
+                                append("%y %s")
+                            }
+                            if (menu.showSize && menu.showUpdatedTime) {
+                                append(" %s ")
+                            }
+                            if (menu.showUpdatedTime) {
+                                append("%y %s")
+                            }
+                        }
+                    }
+
+                    if (stats.isNotEmpty()) {
+                        FormatText(
+                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                            text = stats,
                             style = MMRLXTheme.typography.labelSmall,
                             color = MMRLXTheme.colors.mutedForeground
-                        )
+                        ) {
+                            if (menu.showSize) {
+                                composable {
+                                    Icon(
+                                        modifier = Modifier.size(fontSize.dp),
+                                        painter = painterResource(R.drawable.folder),
+                                        tint = MMRLXTheme.colors.mutedForeground
+                                    )
+                                }
+                                string(module.size.toFormattedFileSize())
+                            }
+
+                            if (menu.showSize && menu.showUpdatedTime) {
+                                string("•")
+                            }
+
+                            if (menu.showUpdatedTime) {
+                                composable {
+                                    Icon(
+                                        modifier = Modifier.size(fontSize.dp),
+                                        painter = painterResource(R.drawable.git_branch),
+                                        tint = MMRLXTheme.colors.mutedForeground
+                                    )
+                                }
+                                string(module.lastUpdated.toFormattedDateSafely(userPreferences.datePattern))
+                            }
+                        }
                     }
-                }
 
-                Text(
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-                    text = module.description,
-                    style = MMRLXTheme.typography.bodySmall
-                )
+                    HorizontalDivider(Modifier.padding(top = 8.dp))
 
-                val stats = remember(menu) {
-                    buildString {
-                        if (menu.showSize) {
-                            append("%y %s")
-                        }
-                        if (menu.showSize && menu.showUpdatedTime) {
-                            append(" %s ")
-                        }
-                        if (menu.showUpdatedTime) {
-                            append("%y %s")
-                        }
-                    }
-                }
-
-                if (stats.isNotEmpty()) {
-                    FormatText(
-                        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-                        text = stats,
-                        style = MMRLXTheme.typography.labelSmall,
-                        color = MMRLXTheme.colors.mutedForeground
+                    Row(
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (menu.showSize) {
-                            composable {
-                                Icon(
-                                    modifier = Modifier.size(fontSize.dp),
-                                    painter = painterResource(R.drawable.folder),
-                                    tint = MMRLXTheme.colors.mutedForeground
-                                )
-                            }
-                            string(module.size.toFormattedFileSize())
+                        leadingButton.nullply {
+                            this()
                         }
 
-                        if (menu.showSize && menu.showUpdatedTime) {
-                            string("•")
+                        Spacer(modifier = Modifier.weight(1f))
+
+                        trailingButton.nullply {
+                            this()
                         }
-
-                        if (menu.showUpdatedTime) {
-                            composable {
-                                Icon(
-                                    modifier = Modifier.size(fontSize.dp),
-                                    painter = painterResource(R.drawable.git_branch),
-                                    tint = MMRLXTheme.colors.mutedForeground
-                                )
-                            }
-                            string(module.lastUpdated.toFormattedDateSafely(userPreferences.datePattern))
-                        }
-                    }
-                }
-
-                HorizontalDivider(Modifier.padding(top = 8.dp))
-
-                Row(
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    leadingButton.nullply {
-                        this()
-                    }
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    trailingButton.nullply {
-                        this()
                     }
                 }
             }
         }
-    }
 
         if (pinned) {
             Icon(

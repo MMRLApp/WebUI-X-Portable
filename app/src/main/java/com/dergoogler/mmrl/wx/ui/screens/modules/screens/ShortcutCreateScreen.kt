@@ -43,6 +43,7 @@ import com.dergoogler.mmrl.wx.ui.component.LocalModule
 import com.dergoogler.mmrl.wx.ui.component.ModuleScope
 import com.dergoogler.mmrl.wx.ui.component.NavigateUpToolbar
 import com.dergoogler.mmrl.wx.ui.providable.LocalDestinationsNavigator
+import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile
 import com.dergoogler.mmrl.wx.util.toPainter
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -55,7 +56,6 @@ import dev.mmrlx.compose.ui.scaffold.Scaffold
 import dev.mmrlx.compose.ui.text.Input
 import dev.mmrlx.compose.ui.text.rememberInputState
 import dev.mmrlx.compose.ui.toolbar.ToolbarTitle
-import dev.mmrlx.nio.SuFile
 
 @Destination<RootGraph>()
 @Composable
@@ -248,7 +248,7 @@ private fun EngineOption(
 @Composable
 private fun ShortcutIconPreview(
     iconUri: String?,
-    moduleIcon: SuFile?,
+    moduleIcon: WebRootFile?,
 ) {
     val context = LocalContext.current
 

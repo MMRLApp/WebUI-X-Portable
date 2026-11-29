@@ -370,6 +370,9 @@ val WebrootConfig.title
 val WebrootConfig.icon
     get() = get<String?>("icon", null)
 
+val WebrootConfig.cover
+    get() = get<String?>("cover", null)
+
 val WebrootConfig.theme
     get() = get<String?>("theme", "md3")
 

@@ -193,9 +193,6 @@ class ModulesViewModel @Inject constructor(
         val basePath = prefs.getAdbPath(context)
         val adbPath = AdbPath(basePath)
 
-        Log.d(TAG, "BasePath=$basePath")
-//        Log.d(TAG, "ModulesDir=${adbPath.modulesDir}")
-
         val modulesDir = SuFile(adbPath.modulesDir)
 
         if (!modulesDir.exists()) {
@@ -203,15 +200,10 @@ class ModulesViewModel @Inject constructor(
             return emptyList()
         }
 
-        Log.d(TAG, "ModulesDir=${modulesDir}")
-
         val dirs = modulesDir.listFiles() ?: run {
             Log.e(TAG, "listFiles() returned null")
             return emptyList()
         }
-
-        Log.d(TAG, "Dirs=${dirs}")
-
 
         return dirs.mapNotNull { dir ->
             runCatching {

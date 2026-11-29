@@ -15,8 +15,7 @@ import coil3.ImageLoader
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.svg.SvgDecoder
-import dev.mmrlx.nio.SuFile
-import dev.mmrlx.nio.inputStream
+import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
@@ -99,7 +98,7 @@ private sealed interface ResourceData {
 }
 
 @Composable
-fun SuFile.toPainter(): Painter {
+fun WebRootFile.toPainter(): Painter {
     val context = LocalContext.current
 
     val svgImageLoader = remember {
@@ -110,7 +109,7 @@ fun SuFile.toPainter(): Painter {
 
     val resourceState by produceState<ResourceData>(
         initialValue = ResourceData.Empty,
-        key1 = absolutePath,
+        key1 = canonicalPath,
         key2 = lastModified()
     ) {
         value = withContext(Dispatchers.IO) {

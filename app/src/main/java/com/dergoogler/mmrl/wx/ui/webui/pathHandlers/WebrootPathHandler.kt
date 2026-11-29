@@ -22,20 +22,13 @@ import dev.mmrlx.nio.inputStream
 import dev.mmrlx.webui.RouteRegistry
 import dev.mmrlx.webui.WebUI
 import dev.mmrlx.webui.WebUIInsets
-import dev.mmrlx.webui.bundle.Bundle
 import dev.mmrlx.webui.extra
 import java.io.IOException
 
 private val WebUI.disallowInjections get() = settings.extra("MXBNDL.DISALLOW_INJECTIONS", false)
 
 private fun RouteRegistry.webrootFile(dir: SuFile): WebRootFile {
-    val bundleSourceFile = sufile(dir, "bundle.mx")
-
-    if (!bundleSourceFile.exists()) {
-        return dir.toWebRootFile()
-    }
-
-    val bundleFile = Bundle(bundleSourceFile)
+    val bundleFile = module.bundle ?: return dir.toWebRootFile()
     val env = bundleFile.env()
 
     val allowDebugMode = env["WEBUI_DEBUG"].toBoolean()

@@ -8,6 +8,7 @@ import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -18,9 +19,12 @@ import com.dergoogler.mmrl.wx.R
 import com.dergoogler.mmrl.wx.datastore.model.WebUIEngine
 import com.dergoogler.mmrl.wx.datastore.providable.LocalUserPreferences
 import com.dergoogler.mmrl.wx.model.module.ModulePath.Companion.PROP_FILE
+import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile
+import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile.Companion.toWebRootFile
 import dev.mmrlx.nio.SuFile
 import dev.mmrlx.nio.inputStream
 import dev.mmrlx.utilities.obj.asOrDefault
+import dev.mmrlx.webui.bundle.Bundle
 import org.apache.commons.compress.archivers.zip.ZipFile
 import java.io.File
 import java.io.InputStream
@@ -45,16 +49,41 @@ data class Module(
     private val metaModuleInt = properties.get(0, "metamodule")
     val metaModule: Boolean = metaModuleBoolean || metaModuleInt != 0
 
-    val banner: SuFile? =
-        properties.get<String?>(null, "banner", "cover").relativeModuleOrWebrootDir
-    val icon: SuFile? =
-        properties.get<String?>(null, "webuiIcon", "icon").relativeModuleOrWebrootDir
+    val banner: WebRootFile? by lazy {
+        (webrootConfig.cover ?: properties.get<String?>(
+            null,
+            "banner",
+            "cover"
+        )).relativeModuleOrWebrootDirOrBundle
+    }
+
+    val icon: WebRootFile? by lazy {
+        (webrootConfig.icon ?: properties.get<String?>(
+            null,
+            "webuiIcon",
+            "icon"
+        )).relativeModuleOrWebrootDirOrBundle
+    }
 
     val hasWebUI: Boolean by lazy {
         val webroot = SuFile(path.webrootDir)
         val index = webroot.resolve("index.html")
         val bundle = webroot.resolve("bundle.mx")
         (bundle.exists() && bundle.isFile) || (webroot.exists() && index.isFile)
+    }
+
+    val bundle: Bundle? by lazy {
+        try {
+            val webroot = SuFile(path.webrootDir)
+            val bundle = webroot.resolve("bundle.mx")
+
+            if (!bundle.exists()) return@lazy null
+
+            return@lazy Bundle(bundle)
+        } catch (e: Exception) {
+            Log.e("Module", "Failed to read bundle.mx", e)
+            return@lazy null
+        }
     }
 //
 //    val state: ModuleState by lazy {
@@ -169,10 +198,10 @@ data class Module(
         }
 
         val shortcutIntent = Intent(context, MxWebUIActivity::class.java).apply {
-                    putExtra("MODULE_ID", id)
-                    action = Intent.ACTION_VIEW
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-                }
+            putExtra("MODULE_ID", id)
+            action = Intent.ACTION_VIEW
+            addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        }
 
         val shortcut = ShortcutInfo.Builder(context, shortcutId)
             .setShortLabel(title)
@@ -223,15 +252,18 @@ data class Module(
 
     override fun compareTo(other: Module): Int = id.compareTo(other.id)
 
-    private val String?.relativeModuleOrWebrootDir: SuFile?
+    private val String?.relativeModuleOrWebrootDirOrBundle: WebRootFile?
         get() {
             if (this.isNullOrBlank()) return null
 
             val webrootFile = SuFile(path.webrootDir, this)
-            if (webrootFile.isFile) return webrootFile
+            if (webrootFile.isFile) return webrootFile.toWebRootFile()
 
             val moduleFile = SuFile(path.moduleDir, this)
-            if (moduleFile.isFile) return moduleFile
+            if (moduleFile.isFile) return moduleFile.toWebRootFile()
+
+            val bundleFile = bundle?.file(this)
+            if (bundleFile != null && bundleFile.isFile()) return bundleFile.toWebRootFile()
 
             return null
         }

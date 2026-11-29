@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.dergoogler.mmrl.ext.exception.BrickException
-import com.dergoogler.mmrl.wx.datastore.model.WebUILaunchMode
 import com.dergoogler.mmrl.wx.datastore.providable.LocalUserPreferences
 import com.dergoogler.mmrl.wx.ui.component.LocalModule
 import com.dergoogler.mmrl.wx.ui.providable.LocalDestinationsNavigator
@@ -18,7 +17,6 @@ import com.dergoogler.mmrl.wx.ui.webui.WebUIScreen
 import com.dergoogler.mmrl.wx.util.BaseActivity
 import com.dergoogler.mmrl.wx.util.setBaseContent
 import com.dergoogler.mmrl.wx.util.setMyCrashHandler
-import com.ramcosta.composedestinations.generated.destinations.WebUIScreenDestination
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -66,7 +64,8 @@ open class BaseWebUIActivity : BaseActivity() {
 
             return remember(prefs.webuiLaunchMode, module) {
                 {
-                    when (prefs.webuiLaunchMode) {
+                    start<ExistingProcessWebUIActivity>(context, module.id)
+                    /*when (prefs.webuiLaunchMode) {
                         WebUILaunchMode.NO_ACTIVITY -> {
                             navigator.navigate(WebUIScreenDestination(module.id, true))
                         }
@@ -78,7 +77,7 @@ open class BaseWebUIActivity : BaseActivity() {
                         WebUILaunchMode.SAME_APP_PROCESS -> {
                             start<ExistingProcessWebUIActivity>(context, module.id)
                         }
-                    }
+                    }*/
                 }
             }
         }
