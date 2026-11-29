@@ -20,11 +20,15 @@ import com.dergoogler.mmrl.wx.ui.webui.util.errorResponse
 import dev.mmrlx.nio.SuFile
 import dev.mmrlx.nio.inputStream
 import dev.mmrlx.webui.RouteRegistry
+import dev.mmrlx.webui.WebUI
 import dev.mmrlx.webui.WebUIInsets
 import dev.mmrlx.webui.bundle.Bundle
+import dev.mmrlx.webui.extra
 import java.io.IOException
 
-fun RouteRegistry.webrootFile(dir: SuFile): WebRootFile {
+private val WebUI.disallowInjections get() = settings.extra("MXBNDL.DISALLOW_INJECTIONS", false)
+
+private fun RouteRegistry.webrootFile(dir: SuFile): WebRootFile {
     val bundleSourceFile = sufile(dir, "bundle.mx")
 
     if (!bundleSourceFile.exists()) {
@@ -35,8 +39,9 @@ fun RouteRegistry.webrootFile(dir: SuFile): WebRootFile {
     val env = bundleFile.env()
 
     val allowDebugMode = env["WEBUI_DEBUG"].toBoolean()
-
+    val allowInjections = env["DISALLOW_INJECTIONS"].toBoolean()
     settings.debug = allowDebugMode
+    settings.extra["MXBNDL.DISALLOW_INJECTIONS"] = allowInjections
 
     return bundleFile.file("").toWebRootFile()
 }
@@ -80,8 +85,9 @@ fun RouteRegistry.webrootPathHandler(dir: String) {
     fun MutableList<Injection>.addScriptInjections(
         dir: SuFile,
         type: InjectionType,
-        urlBase: String,
     ) {
+        val urlBase = "https://mui.kernelsu.org/.config/js/${type.name.lowercase()}"
+
         dir.exists { d ->
             d.list()
                 .map { sufile(d, it) }
@@ -119,14 +125,22 @@ fun RouteRegistry.webrootPathHandler(dir: String) {
                 ).removePrefix("/")
 
         try {
-            val file = f.getCanonicalFileIfChild(path) ?: run {
-                Log.e(
-                    "webrootPathHandler",
-                    "The requested file: $path is outside the mounted directory: $f",
-                )
+            Log.w("webroot", path)
+            Log.w("webroot->BundleFile", f.getCanonicalFileIfChild(path).toString())
+            Log.w("webroot->SuFile", directory.getCanonicalFileIfChild(path).toString())
 
-                return@route forbiddenResponse
-            }
+
+            val file =
+                f.getCanonicalFileIfChild(path) ?: directory.getCanonicalFileIfChild(path)
+                    ?.toWebRootFile() ?: run {
+                    return@route errorResponse(
+                        title = "Failed",
+                        description = {
+                            +"The requested file: $path is outside the mounted directory: $f"
+                        },
+                        errorCode = "FILE_NOT_FOUND",
+                    )
+                }
 
             // History fallback.
             val fallbackFile = file.getCanonicalFileIfChild(config.historyFallbackFile)
@@ -149,44 +163,41 @@ fun RouteRegistry.webrootPathHandler(dir: String) {
                 return@route fallbackResponse
             }
 
-            // Build HTML injections.
-            val injections = buildList {
-
-                // Inject custom CSS files.
-                configStyleBase.exists {
-                    it.listFiles { f ->
-                        f.exists() && f.extension == "css"
-                    }?.forEach { css ->
-                        addInjection {
-                            appendLine(
-                                "<link data-internal rel=\"stylesheet\" href=\"https://mui.kernelsu.org/.adb/.config/${module.id}/style/${css.name}\" type=\"text/css\" />"
-                            )
-                        }
-                    }
-                }
-
-                // Inject custom JavaScript files.
-                addScriptInjections(
-                    customJsHead,
-                    InjectionType.HEAD,
-                    "https://mui.kernelsu.org/.adb/.config/${module.id}/js/head",
-                )
-
-                addScriptInjections(
-                    customJsBody,
-                    InjectionType.BODY,
-                    "https://mui.kernelsu.org/.adb/.config/${module.id}/js/body",
-                )
-
-                // Inject WebUI insets.
-                addInjection(insets.cssInject)
-            }
-
             val ext = file.extension
             val isHtml = ext == "html" || ext == "htm"
 
             val response = if (isHtml) {
-                file.asResponse(injections)
+                file.asResponse {
+                    // Inject WebUI insets. These are required and should not be skipped
+                    addInjection(insets.cssInject)
+
+                    if (disallowInjections) return@asResponse
+
+                    // Inject custom CSS files.
+                    configStyleBase.exists {
+                        it.listFiles { f ->
+                            f.exists() && f.extension == "css"
+                        }?.forEach { css ->
+                            addInjection {
+                                appendLine(
+                                    "<link data-user-extension rel=\"stylesheet\" href=\"https://mui.kernelsu.org/.config/style/${css.name}\" type=\"text/css\" />"
+                                )
+                            }
+                        }
+                    }
+
+                    // Inject custom JavaScript files.
+                    addScriptInjections(
+                        customJsHead,
+                        InjectionType.HEAD,
+                    )
+
+                    addScriptInjections(
+                        customJsBody,
+                        InjectionType.BODY,
+                    )
+
+                }
             } else {
                 file.asResponse()
             }

@@ -49,32 +49,30 @@ fun WebUI.base(
     colorScheme: ColorScheme,
     prefs: UserPreferences,
     isDebug: Boolean = false,
-): WebUI {
+): WebUI = this.factories {
+    inputStreamFactory { paths ->
+        val path = paths.first
+        val mode: Int = paths[1, O_RDONLY]
+        SuFileInputStream(SuFile(path), mode, 0)
+    }
 
+    outputStreamFactory { paths ->
+        val path = paths.first
+        val append = paths[1, false]
+        SuFileOutputStream(path, append)
+    }
 
-    return this.factories {
-        inputStreamFactory { paths ->
-            val path = paths.first
-            val mode: Int = paths[1, O_RDONLY]
-            SuFileInputStream(SuFile(path), mode, 0)
-        }
+    randomAccessFileFactory { paths ->
+        val path = paths.first
+        val mode = paths[1, "r"]
+        SuRandomAccessFile(path, mode)
+    }
 
-        outputStreamFactory { paths ->
-            val path = paths.first
-            val append = paths[1, false]
-            SuFileOutputStream(path, append)
-        }
-
-        randomAccessFileFactory { paths ->
-            val path = paths.first
-            val mode = paths[1, "r"]
-            SuRandomAccessFile(path, mode)
-        }
-
-        fileFactory { paths ->
-            SuFile(*paths)
-        }
-    }.settings {
+    fileFactory { paths ->
+        SuFile(*paths)
+    }
+}
+    .settings {
         schemeWhitelist += "ksu"
         useDefaultApplicationInterface = false
         useDefaultFileSystem = false
@@ -91,7 +89,8 @@ fun WebUI.base(
         extra["workingMode"] = prefs.workingMode
         extra["mdColorScheme"] = colorScheme
         extra["preferences"] = prefs
-    }.registerJavaScriptInterfaces {
+    }
+    .registerJavaScriptInterfaces {
         moduleInterface()
         kernelSUInterface()
         appInterface()
@@ -100,23 +99,26 @@ fun WebUI.base(
         legacyModuleInterface()
         legacyFileInputInterface()
         legacyFileOutputInterface()
-    }.backHandlers().client {}.chromeClient { }.registerRoutes {
+    }
+    .backHandlers()
+    .client {}
+    .chromeClient { }
+    .registerRoutes {
         // ksu://icon/
         iconPathHandler()
-    }.registerRoutes {
+    }
+    .registerRoutes {
         internalPathHandler()
         suRoute(
-            "/.${module.id}/", module.path.moduleDir
-        )
-
-        suRoute(
-            "/.adb/", module.adbPath.baseDir
+            "/.${module.id}", module.path.moduleDir
         )
         suRoute(
-            "/.config/", module.adbPath.configDir
+            "/.adb", module.adbPath.baseDir
         )
         suRoute(
-            "/.local/", module.adbPath.localDir
+            "/.config", module.path.configDir
+        )
+        suRoute(
+            "/.local", module.adbPath.localDir
         )
     }
-}

@@ -3,6 +3,7 @@ package com.dergoogler.mmrl.wx.ui.webui.util
 import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile.Companion.extension
 import com.dergoogler.mmrl.wx.util.MimeUtil
 import dev.mmrlx.nio.SuFile
+import dev.mmrlx.nio.inputStream
 import dev.mmrlx.utilities.io.emptyInputStream
 import dev.mmrlx.webui.WebResourceResponse
 import java.io.ByteArrayInputStream
@@ -27,12 +28,12 @@ private fun WebRootFile.toResource() = FileResource(
     path = path,
     extension = extension,
     exists = ::exists,
-    openStream = { inputStream() ?: emptyInputStream() },
+    openStream = ::inputStream,
 )
 
 private fun SuFile.toResource() = FileResource(
     path = path,
-    extension = name.substringAfterLast('.', "").ifEmpty { null },
+    extension = extension,
     exists = ::exists,
     openStream = ::inputStream,
 )
@@ -121,26 +122,31 @@ data class Injection(
 )
 
 @Throws(IOException::class)
-fun WebRootFile.asResponse(injects: List<Injection>? = null): WebResourceResponse =
-    toResource().toResponse(injects)
+fun WebRootFile.asResponse(injectionBuilderAction: MutableList<Injection>.() -> Unit = {}): WebResourceResponse =
+    toResource().toResponse(injectionBuilderAction)
 
 @Throws(IOException::class)
-fun SuFile.asResponse(injects: List<Injection>? = null): WebResourceResponse =
-    toResource().toResponse(injects)
+fun SuFile.asResponse(injectionBuilderAction: MutableList<Injection>.() -> Unit = {}): WebResourceResponse =
+    toResource().toResponse(injectionBuilderAction)
 
 @Throws(IOException::class)
-private fun FileResource.toResponse(injects: List<Injection>?): WebResourceResponse {
+private fun FileResource.toResponse(injectionBuilderAction: MutableList<Injection>.() -> Unit): WebResourceResponse {
     if (!exists()) return notFoundResponse
 
+    val injects = buildList(injectionBuilderAction)
+    val hasInjects = injects.isNotEmpty()
     val mimeType = MimeUtil.getMimeFromFileName(path)
-    val injectedStream = injects?.fold(openStream()) { currentStream, inject ->
-        when (inject.type) {
-            InjectionType.HEAD -> currentStream.headInject(inject.code)
-            InjectionType.BODY -> currentStream.bodyInject(inject.code)
-        }
-    } ?: openStream()
 
-    val finalStream = if (extension == "svgz") GZIPInputStream(injectedStream) else injectedStream
+    val finalizedStream = if (hasInjects) {
+        injects.fold(openStream()) { currentStream, inject ->
+            when (inject.type) {
+                InjectionType.HEAD -> currentStream.headInject(inject.code)
+                InjectionType.BODY -> currentStream.bodyInject(inject.code)
+            }
+        }
+    } else openStream()
+
+    val stream = if (extension == "svgz") GZIPInputStream(finalizedStream) else finalizedStream
 
     return WebResourceResponse(
         mimeType,
@@ -148,6 +154,6 @@ private fun FileResource.toResponse(injects: List<Injection>?): WebResourceRespo
         ResponseStatus.OK.code,
         ResponseStatus.OK.reasonPhrase,
         headers,
-        finalStream,
+        stream,
     )
 }

@@ -7,9 +7,11 @@ import dev.mmrlx.webui.RouteRegistry
 import java.io.IOException
 
 fun RouteRegistry.suRoute(name: String, directory: String) {
-    route(name) {
+    val routeName = "$name/*path"
+    route(routeName) {
         try {
-            sufile(directory, request.path).asResponse()
+            val path = request.params["path"] ?: return@route notFoundResponse
+            sufile(directory, path).asResponse()
         } catch (e: IOException) {
             console.debugError("Error opening su path: ${request.path}", e)
             response(
