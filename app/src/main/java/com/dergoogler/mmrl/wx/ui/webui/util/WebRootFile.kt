@@ -2,6 +2,7 @@ package com.dergoogler.mmrl.wx.ui.webui.util
 
 import dev.mmrlx.nio.SuFile
 import dev.mmrlx.nio.inputStream
+import dev.mmrlx.utilities.io.emptyInputStream
 import dev.mmrlx.webui.bundle.BundleFile
 import java.io.File
 import java.io.InputStream
@@ -13,16 +14,17 @@ interface WebRootFile {
     fun getCanonicalFileIfChild(
         child: String,
     ): WebRootFile?
+
     fun lastModified(): Long = -1L
     val name: String
     fun exists(): Boolean
     fun isFile(): Boolean
     fun isDirectory(): Boolean
     fun length(): Long
-    fun readBytes(): ByteArray?
-    fun inputStream(): InputStream?
-    fun list(): Array<String>?
-    fun listFiles(): Array<WebRootFile>?
+    fun readBytes(): ByteArray
+    fun inputStream(): InputStream
+    fun list(): Array<String>
+    fun listFiles(): Array<WebRootFile>
 
     companion object {
 
@@ -64,19 +66,19 @@ interface WebRootFile {
 
                 override fun length(): Long = file.length()
 
-                override fun readBytes(): ByteArray? =
-                    if (file.isFile) file.readBytes() else null
+                override fun readBytes(): ByteArray =
+                    if (file.isFile) file.readBytes() else byteArrayOf()
 
-                override fun inputStream(): InputStream? =
-                    if (file.isFile) file.inputStream() else null
+                override fun inputStream(): InputStream =
+                    if (file.isFile) file.inputStream() else emptyInputStream()
 
-                override fun list(): Array<String>? = file.list()
+                override fun list(): Array<String> = file.list() ?: emptyArray()
 
-                override fun listFiles(): Array<WebRootFile>? {
+                override fun listFiles(): Array<WebRootFile> {
                     val files: Array<File>? = file.listFiles()
                     return files?.map { child: File ->
                         child.toWebRootFile()
-                    }?.toTypedArray()
+                    }?.toTypedArray() ?: emptyArray()
                 }
             }
         }
@@ -109,11 +111,11 @@ interface WebRootFile {
 
                 override fun length(): Long = file.length()
 
-                override fun readBytes(): ByteArray? =
-                    if (file.isFile()) file.readBytes() else null
+                override fun readBytes(): ByteArray =
+                    if (file.isFile()) file.readBytes() else byteArrayOf()
 
-                override fun inputStream(): InputStream? =
-                    if (file.isFile()) file.inputStream() else null
+                override fun inputStream(): InputStream =
+                    if (file.isFile()) file.inputStream() else emptyInputStream()
 
                 override fun list(): Array<String> = file.list()
 
@@ -171,22 +173,22 @@ interface WebRootFile {
 
                 override fun length(): Long = file.length()
 
-                override fun readBytes(): ByteArray? =
-                    if (file.isFile()) file.readBytes() else null
+                override fun readBytes(): ByteArray =
+                    if (file.isFile()) file.readBytes() else byteArrayOf()
 
-                override fun inputStream(): InputStream? =
-                    if (file.isFile()) file.inputStream() else null
+                override fun inputStream(): InputStream =
+                    if (file.isFile()) file.inputStream() else emptyInputStream()
 
-                override fun list(): Array<String>? =
-                    file.list()?.toTypedArray()
+                override fun list(): Array<String> =
+                    file.list().toTypedArray()
 
-                override fun listFiles(): Array<WebRootFile>? {
-                    val files: Array<BundleFile>? =
-                        file.listFiles()?.toTypedArray()
+                override fun listFiles(): Array<WebRootFile> {
+                    val files: Array<BundleFile> =
+                        file.listFiles().toTypedArray()
 
-                    return files?.map { child: BundleFile ->
+                    return files.map { child: BundleFile ->
                         child.toWebRootFile()
-                    }?.toTypedArray()
+                    }.toTypedArray()
                 }
             }
         }

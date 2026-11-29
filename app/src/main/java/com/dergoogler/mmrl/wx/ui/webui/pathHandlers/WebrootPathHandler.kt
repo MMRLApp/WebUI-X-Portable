@@ -24,14 +24,20 @@ import dev.mmrlx.webui.bundle.Bundle
 import java.io.IOException
 
 fun RouteRegistry.webrootFile(dir: SuFile): WebRootFile {
-    val bundleFile = sufile(dir, "bundle.mx")
+    val bundleSourceFile = sufile(dir, "bundle.mx")
 
-    return if (bundleFile.exists()) {
-        settings.debug = false
-        Bundle(bundleFile).file("").toWebRootFile()
-    } else {
-        dir.toWebRootFile()
+    if (!bundleSourceFile.exists()) {
+        return dir.toWebRootFile()
     }
+
+    val bundleFile = Bundle(bundleSourceFile)
+    val env = bundleFile.env()
+
+    val allowDebugMode = env["WEBUI_DEBUG"].toBoolean()
+
+    settings.debug = allowDebugMode
+
+    return bundleFile.file("").toWebRootFile()
 }
 
 fun RouteRegistry.webrootPathHandler(dir: String) {
