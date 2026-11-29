@@ -28,10 +28,8 @@ fun RouteRegistry.webrootFile(dir: SuFile): WebRootFile {
 
     return if (bundleFile.exists()) {
         settings.debug = false
-        Log.d("HH", "BUNDLE")
         Bundle(bundleFile).file("").toWebRootFile()
     } else {
-        Log.d("HH", "PLAIN")
         dir.toWebRootFile()
     }
 }
