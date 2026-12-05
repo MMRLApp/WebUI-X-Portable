@@ -15,6 +15,7 @@ import com.dergoogler.mmrl.wx.datastore.model.UserPreferences
 import com.dergoogler.mmrl.wx.datastore.model.WorkingMode
 import com.dergoogler.mmrl.wx.model.module.Module
 import dev.mmrlx.compose.webui.drawCompose
+import dev.mmrlx.nio.AtomicSuFile
 import dev.mmrlx.nio.SuFile
 import dev.mmrlx.nio.SuRandomAccessFile
 import dev.mmrlx.webui.JavaScriptFunctionScope
@@ -165,6 +166,15 @@ fun WebUIFactories.randomAccessFileFactory(factory: WebUIFactories.Factory<SuRan
 fun WebUI.randomAccessFile(path: String, mode: String): SuRandomAccessFile {
     return getFactory<SuRandomAccessFile>("randomAccessFile")?.create(path, mode)
         ?: throw IllegalStateException("Random access file factory not set")
+}
+
+fun WebUIFactories.atomicFileFactory(factory: WebUIFactories.Factory<AtomicSuFile>) {
+    addFactory("atomicFile", factory)
+}
+
+fun WebUI.atomicFile(path: Any): AtomicSuFile {
+    return getFactory<AtomicSuFile>("atomicFile")?.create(path)
+        ?: throw IllegalStateException("AtomicSuFile factory not set")
 }
 
 suspend fun WebUI.asyncOverlayLayout(

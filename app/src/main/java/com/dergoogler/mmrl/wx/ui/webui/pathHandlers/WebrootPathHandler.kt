@@ -1,6 +1,5 @@
 package com.dergoogler.mmrl.wx.ui.webui.pathHandlers
 
-import android.util.Log
 import com.dergoogler.mmrl.wx.model.module.caching
 import com.dergoogler.mmrl.wx.model.module.cachingMaxAge
 import com.dergoogler.mmrl.wx.model.module.getFileHeaders
@@ -18,7 +17,6 @@ import com.dergoogler.mmrl.wx.ui.webui.util.addInjection
 import com.dergoogler.mmrl.wx.ui.webui.util.asResponse
 import com.dergoogler.mmrl.wx.ui.webui.util.errorResponse
 import dev.mmrlx.nio.SuFile
-import dev.mmrlx.nio.inputStream
 import dev.mmrlx.webui.RouteRegistry
 import dev.mmrlx.webui.WebUI
 import dev.mmrlx.webui.WebUIInsets
@@ -118,11 +116,6 @@ fun RouteRegistry.webrootPathHandler(dir: String) {
                 ).removePrefix("/")
 
         try {
-            Log.w("webroot", path)
-            Log.w("webroot->BundleFile", f.getCanonicalFileIfChild(path).toString())
-            Log.w("webroot->SuFile", directory.getCanonicalFileIfChild(path).toString())
-
-
             val file =
                 f.getCanonicalFileIfChild(path) ?: directory.getCanonicalFileIfChild(path)
                     ?.toWebRootFile() ?: run {

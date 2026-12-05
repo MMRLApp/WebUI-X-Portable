@@ -72,7 +72,7 @@ data class Module(
         (bundle.exists() && bundle.isFile) || (webroot.exists() && index.isFile)
     }
 
-    val bundle: Bundle? by lazy {
+    val bundle: Bundle<SuFile>? by lazy {
         try {
             val webroot = SuFile(path.webrootDir)
             val bundle = webroot.resolve("bundle.mx")
