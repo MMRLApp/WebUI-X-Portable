@@ -17,7 +17,6 @@ import com.dergoogler.mmrl.wx.ui.webui.util.dangerousFunction
 import com.topjohnwu.superuser.CallbackList
 import com.topjohnwu.superuser.Shell
 import com.topjohnwu.superuser.ShellUtils
-import com.topjohnwu.superuser.internal.WaitRunnable
 import dev.mmrlx.webui.JavaScriptFunctionScope
 import dev.mmrlx.webui.JavaScriptRegistry
 import dev.mmrlx.webui.WebUI
@@ -29,71 +28,164 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
 
-/** Native state of the `ksu` interface (shell handling + lifecycle). */
 private class KernelSUShell(private val webui: WebUI) : WebUI by webui {
-    private val config get() = module.webrootConfig
-    private val commands = if (!settings.isRootMode) arrayOf("sh") else arrayOf("su")
+
+    private val config
+        get() = module.webrootConfig
+
+    private val commands =
+        if (!settings.isRootMode) arrayOf("sh") else arrayOf("su")
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    var shell: Shell = Shell.getShell()
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val shellLock = Any()
+
+    private val activeShells = ConcurrentHashMap.newKeySet<Shell>()
 
     init {
-        onStop { if (config.killShellWhenBackground) shell.close() }
-        onResume { if (config.killShellWhenBackground) shell = createRootShell(true) }
+        onStop {
+            if (config.killShellWhenBackground) {
+                closeAllShells()
+            }
+        }
+
         onDestroy {
-            shell.close()
             scope.cancel()
+            closeAllShells()
         }
     }
 
+    /**
+     * Creates an independently managed shell.
+     */
     fun createRootShell(globalMnt: Boolean = false): Shell {
         Shell.enableVerboseLogging = settings.debug
 
         val builder = Shell.Builder.create()
-        if (globalMnt) builder.setFlags(Shell.FLAG_MOUNT_MASTER)
 
-        shell = builder.build(*commands)
-        return shell
+        if (globalMnt) {
+            builder.setFlags(Shell.FLAG_MOUNT_MASTER)
+        }
+
+        val newShell = builder.build(*commands)
+
+        synchronized(shellLock) {
+            activeShells.add(newShell)
+        }
+
+        return newShell
     }
 
-    inline fun <T> withNewRootShell(globalMnt: Boolean = false, block: Shell.() -> T): T =
-        createRootShell(globalMnt).use(block)
+    /**
+     * Executes a block using a temporary shell.
+     * The shell is always closed afterwards.
+     */
+    fun <T> withNewRootShell(
+        globalMnt: Boolean = false,
+        block: Shell.() -> T
+    ): T {
+        val currentShell = createRootShell(globalMnt)
 
-    /** Ensures it really runs on the ui thread. */
-    fun runAndWait(r: Runnable) {
-        if (ShellUtils.onMainThread()) {
-            r.run()
-        } else {
-            val wr = WaitRunnable(r)
-            Handler(Looper.getMainLooper()).post(wr)
-            wr.waitUntilDone()
+        return try {
+            currentShell.block()
+        } finally {
+            closeShell(currentShell)
         }
     }
+
+    /**
+     * Closes and unregisters a shell.
+     */
+    fun closeShell(shell: Shell) {
+        synchronized(shellLock) {
+            activeShells.remove(shell)
+        }
+
+        runCatching {
+            shell.close()
+        }
+    }
+
+    /**
+     * Closes all currently active shells.
+     */
+    private fun closeAllShells() {
+        synchronized(shellLock) {
+            val shells = activeShells.toList()
+            activeShells.clear()
+
+            shells.forEach { shell ->
+                runCatching {
+                    shell.close()
+                }
+            }
+        }
+    }
+
+    /**
+     * Dispatches work asynchronously to the main thread.
+     */
+    fun postToMain(runnable: Runnable) {
+        mainHandler.post(runnable)
+    }
+}
+
+/**
+ * Escapes a string for use as a POSIX shell argument.
+ */
+private fun shellQuote(value: String): String {
+    return "'" + value.replace("'", "'\\''") + "'"
 }
 
 private fun processOptions(sb: StringBuilder, opts: JSONObject?) {
     val cwd = opts?.optString("cwd")
-    if (!TextUtils.isEmpty(cwd)) sb.append("cd ${cwd};")
+
+    if (!TextUtils.isEmpty(cwd)) {
+        sb.append("cd ")
+            .append(shellQuote(cwd!!))
+            .append(" || exit $?;")
+    }
 
     opts?.optJSONObject("env")?.let { env ->
-        env.keys().forEach { key -> sb.append("export ${key}=${env.getString(key)};") }
+        env.keys().forEach { key ->
+            require(key.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) {
+                "Invalid environment variable name: $key"
+            }
+
+            sb.append("export ")
+                .append(key)
+                .append("=")
+                .append(shellQuote(env.getString(key)))
+                .append(";")
+        }
     }
 }
 
-/** Options may arrive as an object or as a JSON string (old `JSON.stringify(options)` callers). */
+/**
+ * Options may arrive as an object or as a JSON string
+ * (old JSON.stringify(options) callers).
+ */
 private fun JavaScriptFunctionScope.optOptions(index: Int): JSONObject? =
-    when (val v = if (isNull(index)) null else arguments.get(index)) {
+    when (val value = if (isNull(index)) null else arguments.get(index)) {
         null -> null
-        is JSONObject -> v
-        is String -> JSONObject(v)
-        else -> throw IllegalArgumentException("bad argument #${index + 1} (object expected)")
+        is JSONObject -> value
+        is String -> JSONObject(value)
+        else -> throw IllegalArgumentException(
+            "bad argument #${index + 1} (object expected)"
+        )
     }
 
 private fun hideSystemUI(window: Window) =
-    WindowInsetsControllerCompat(window, window.decorView).let { controller ->
+    WindowInsetsControllerCompat(
+        window,
+        window.decorView
+    ).let { controller ->
         controller.hide(WindowInsetsCompat.Type.systemBars())
+
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
@@ -104,18 +196,30 @@ private fun showSystemUI(window: Window) =
         window.decorView
     ).show(WindowInsetsCompat.Type.systemBars())
 
-/** Legacy `window.ksu` interface. */
+/**
+ * Legacy window.ksu interface.
+ */
 fun JavaScriptRegistry.kernelSUInterface() = namespace("ksu") {
+
     val io = KsuIO(this)
     val pm = KsuPM(this)
     val ksu = KernelSUShell(this)
 
     // Legacy
-    function("mmrl") { true }
+    function("mmrl") {
+        true
+    }
 
     function("toast") {
         val msg = checkString(0)
-        webview.post { Toast.makeText(kontext, msg, Toast.LENGTH_SHORT).show() }
+
+        webview.post {
+            Toast.makeText(
+                kontext,
+                msg,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     activity {
@@ -124,55 +228,132 @@ fun JavaScriptRegistry.kernelSUInterface() = namespace("ksu") {
                 console.warn("fullScreen is not supported in overlay mode")
                 return@function null
             }
-            if (!preferences.allowWebUiFullscreen) return@function null
+
+            if (!preferences.allowWebUiFullscreen) {
+                return@function null
+            }
 
             val enable = checkBoolean(0)
+
             webview.post {
-                if (enable) hideSystemUI(window) else showSystemUI(window)
+                if (enable) {
+                    hideSystemUI(window)
+                } else {
+                    showSystemUI(window)
+                }
             }
         }
     }
 
+    /**
+     * execBool(cmd)
+     */
     dangerousFunction("execBool", Permissions.KSU.SHELL) {
         val cmd = checkString(0)
-        ksu.withNewRootShell { ShellUtils.fastCmdResult(this, cmd) }
+
+        ksu.withNewRootShell {
+            ShellUtils.fastCmdResult(this, cmd)
+        }
     }
 
-    // exec(cmd) -> string | exec(cmd, callback) | exec(cmd, options, callback)
+    /**
+     * exec(cmd) -> String
+     * exec(cmd, callback)
+     * exec(cmd, options, callback)
+     */
     dangerousFunction("exec", Permissions.KSU.SHELL) {
         val cmd = checkString(0)
 
         if (size == 1) {
-            return@dangerousFunction ksu.withNewRootShell { ShellUtils.fastCmd(this, cmd) }
-
+            return@dangerousFunction ksu.withNewRootShell {
+                ShellUtils.fastCmd(this, cmd)
+            }
         }
 
         val options = if (size >= 3) optOptions(1) else null
         val callbackFunc = checkString(size - 1)
 
         val finalCommand = StringBuilder()
+
         processOptions(finalCommand, options)
         finalCommand.append(cmd)
 
         ksu.scope.launch {
-            val result = ksu.withNewRootShell(globalMnt = true) {
-                newJob().add(finalCommand.toString()).to(ArrayList(), ArrayList()).exec()
+            try {
+                val result = ksu.withNewRootShell(globalMnt = true) {
+                    newJob()
+                        .add(finalCommand.toString())
+                        .to(ArrayList(), ArrayList())
+                        .exec()
+                }
+
+                val stdout = result.out.joinToString("\n")
+                val stderr = result.err.joinToString("\n")
+
+                ksu.postToMain(
+                    Runnable {
+                        runJs(
+                            """
+                            (function() {
+                                try {
+                                    $callbackFunc(
+                                        ${result.code},
+                                        ${JSONObject.quote(stdout)},
+                                        ${JSONObject.quote(stderr)}
+                                    );
+                                } catch(e) {
+                                    console.error(e);
+                                }
+                            })();
+                            """.trimIndent()
+                        )
+                    }
+                )
+            } catch (t: Throwable) {
+                android.util.Log.e(
+                    "KernelSUInterface",
+                    "exec failed",
+                    t
+                )
+
+                val error = JSONObject.quote(
+                    t.message ?: t.javaClass.simpleName
+                )
+
+                ksu.postToMain(
+                    Runnable {
+                        runJs(
+                            """
+                            (function() {
+                                try {
+                                    $callbackFunc(
+                                        -1,
+                                        "",
+                                        $error
+                                    );
+                                } catch(e) {
+                                    console.error(e);
+                                }
+                            })();
+                            """.trimIndent()
+                        )
+                    }
+                )
             }
-
-            val stdout = result.out.joinToString(separator = "\n")
-            val stderr = result.err.joinToString(separator = "\n")
-
-            runJs(
-                "(function() { try { ${callbackFunc}(${result.code}, ${JSONObject.quote(stdout)}, ${
-                    JSONObject.quote(
-                        stderr
-                    )
-                }); } catch(e) { console.error(e); } })();"
-            )
         }
+
         null
     }
 
+    /**
+     * spawn(command, args, options, callback)
+     *
+     * callback emits:
+     *   stdout -> data
+     *   stderr -> data
+     *   exit   -> exit code
+     *   error  -> Error
+     */
     dangerousFunction("spawn", Permissions.KSU.SHELL) {
         val command = checkString(0)
         val args = optString(1, "")
@@ -180,68 +361,156 @@ fun JavaScriptRegistry.kernelSUInterface() = namespace("ksu") {
         val callbackFunc = checkString(3)
 
         val finalCommand = StringBuilder()
+
         processOptions(finalCommand, options)
 
         if (!TextUtils.isEmpty(args)) {
             finalCommand.append(command).append(" ")
-            // args may be sent as a JSON string or as an array
+
             val argsArray = JSONArray(args)
+
             for (i in 0 until argsArray.length()) {
-                finalCommand.append(argsArray.getString(i)).append(" ")
+                finalCommand
+                    .append(shellQuote(argsArray.getString(i)))
+                    .append(" ")
             }
         } else {
             finalCommand.append(command)
         }
 
-        val shell = ksu.createRootShell(globalMnt = true)
-
         val emitData = fun(name: String, data: String) {
-            runJs(
-                "(function() { try { ${callbackFunc}.${name}.emit('data', ${
-                    JSONObject.quote(
-                        data
+            ksu.postToMain(
+                Runnable {
+                    runJs(
+                        """
+                        (function() {
+                            try {
+                                $callbackFunc.$name.emit(
+                                    'data',
+                                    ${JSONObject.quote(data)}
+                                );
+                            } catch(e) {
+                                console.error('emitData', e);
+                            }
+                        })();
+                        """.trimIndent()
                     )
-                }); } catch(e) { console.error('emitData', e); } })();"
+                }
             )
         }
 
-        val stdout = object : CallbackList<String>(ksu::runAndWait) {
-            override fun onAddElement(s: String) = emitData("stdout", s)
+        val stdout = object : CallbackList<String>({ runnable ->
+            ksu.postToMain(runnable)
+        }) {
+            override fun onAddElement(s: String) {
+                emitData("stdout", s)
+            }
         }
-        val stderr = object : CallbackList<String>(ksu::runAndWait) {
-            override fun onAddElement(s: String) = emitData("stderr", s)
+
+        val stderr = object : CallbackList<String>({ runnable ->
+            ksu.postToMain(runnable)
+        }) {
+            override fun onAddElement(s: String) {
+                emitData("stderr", s)
+            }
         }
 
         ksu.scope.launch {
-            val future =
-                shell.newJob().add(finalCommand.toString()).to(stdout, stderr).enqueue()
+            val shell = ksu.createRootShell(globalMnt = true)
 
-            CompletableFuture.supplyAsync { future.get() }
-                .thenAccept { result ->
-                    runJs(
-                        "(function() { try { ${callbackFunc}.emit('exit', ${result.code}); } catch(e) { console.error(`emitExit error: \${e}`); } })();"
-                    )
+            try {
+                val future = shell.newJob()
+                    .add(finalCommand.toString())
+                    .to(stdout, stderr)
+                    .enqueue()
 
-                    if (result.code != 0) {
+                // This runs on Dispatchers.IO, not the main thread.
+                val result = future.get()
+
+                ksu.postToMain(
+                    Runnable {
                         runJs(
-                            "(function() { try { var err = new Error(); err.exitCode = ${result.code}; err.message = ${
-                                JSONObject.quote(
-                                    result.err.joinToString("\n")
-                                )
-                            };${callbackFunc}.emit('error', err); } catch(e) { console.error('emitErr', e); } })();"
+                            """
+                            (function() {
+                                try {
+                                    $callbackFunc.emit(
+                                        'exit',
+                                        ${result.code}
+                                    );
+                                } catch(e) {
+                                    console.error('emitExit', e);
+                                }
+                            })();
+                            """.trimIndent()
                         )
                     }
-                }
-                .whenComplete { _, _ -> runCatching { shell.close() } }
-        }
-        null
+                )
 
+                if (result.code != 0) {
+                    val errorMessage = JSONObject.quote(
+                        result.err.joinToString("\n")
+                    )
+
+                    ksu.postToMain(
+                        Runnable {
+                            runJs(
+                                """
+                                (function() {
+                                    try {
+                                        var err = new Error($errorMessage);
+                                        err.exitCode = ${result.code};
+
+                                        $callbackFunc.emit('error', err);
+                                    } catch(e) {
+                                        console.error('emitErr', e);
+                                    }
+                                })();
+                                """.trimIndent()
+                            )
+                        }
+                    )
+                }
+            } catch (t: Throwable) {
+                android.util.Log.e(
+                    "KernelSUInterface",
+                    "spawn failed",
+                    t
+                )
+
+                val errorMessage = JSONObject.quote(
+                    t.message ?: t.javaClass.simpleName
+                )
+
+                ksu.postToMain(
+                    Runnable {
+                        runJs(
+                            """
+                            (function() {
+                                try {
+                                    var err = new Error($errorMessage);
+                                    $callbackFunc.emit('error', err);
+                                } catch(e) {
+                                    console.error('emitErr', e);
+                                }
+                            })();
+                            """.trimIndent()
+                        )
+                    }
+                )
+            } finally {
+                ksu.closeShell(shell)
+            }
+        }
+
+        null
     }
 
     function("moduleInfo") {
         val currentModuleInfo = JSONObject()
+
         currentModuleInfo.put("moduleDir", module.path.moduleDir)
         currentModuleInfo.put("id", module.id)
+
         currentModuleInfo.toString()
     }
 
