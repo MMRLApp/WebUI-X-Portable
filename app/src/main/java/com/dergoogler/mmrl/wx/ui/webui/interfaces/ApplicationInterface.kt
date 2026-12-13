@@ -29,7 +29,9 @@ fun JavaScriptRegistry.appInterface() = namespace("webui") {
         module.createShortcut(true)
     }
 
-    property("hasShortcut", module.hasShortcut())
+    property("hasShortcut") {
+        module.hasShortcut()
+    }
 
     activity {
         dialogs()
