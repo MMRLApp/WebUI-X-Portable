@@ -14,15 +14,14 @@ import java.io.File
 
 @HiltAndroidApp
 class App : LifecycleApplication() {
-    init {
-        val scope = newCoroutineScope(Dispatchers.IO, false)
-        scope.launch(Dispatchers.IO) {
-            SuFile.AutoInit(this@App)
-        }
-    }
+    val scope = newCoroutineScope(Dispatchers.IO, false)
 
     override fun onCreate() {
         super.onCreate()
+
+        scope.launch(Dispatchers.IO) {
+            SuFile.AutoInit(this@App)
+        }
 
         NotificationUtils.init(this)
 
