@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dergoogler.mmrl.ext.managerVersion
 import com.dergoogler.mmrl.platform.file.SuFile.Companion.toFormattedFileSize
+import com.dergoogler.mmrl.wx.BuildConfig
 import com.dergoogler.mmrl.wx.R
 import com.dergoogler.mmrl.wx.datastore.model.WorkingMode.Companion.isNonRoot
 import com.dergoogler.mmrl.wx.datastore.model.WorkingMode.Companion.isRoot
@@ -188,25 +189,27 @@ fun HomeScreen() {
                         }
                     }
 
-                    Surface(
-                        modifier = Modifier
-                            .clickable {
-                                browser.openUri("https://github.com/sponsors/MMRLApp")
-                            }
-                            .outlinedCard()
-                            .padding(vertical = 16.dp)
-                            .fillMaxWidth()
-                    ) {
-                        scope.Item {
-                            Title(
-                                id = R.string.home_support_title,
-                                style = style.titleStyle.copy(color = Color.Unspecified)
-                            )
+                    if (!BuildConfig.IS_GOOGLE_PLAY_BUILD) {
+                        Surface(
+                            modifier = Modifier
+                                .clickable {
+                                    browser.openUri("https://github.com/sponsors/MMRLApp")
+                                }
+                                .outlinedCard()
+                                .padding(vertical = 16.dp)
+                                .fillMaxWidth()
+                        ) {
+                            scope.Item {
+                                Title(
+                                    id = R.string.home_support_title,
+                                    style = style.titleStyle.copy(color = Color.Unspecified)
+                                )
 
-                            Description(
-                                id = R.string.home_support_content,
-                                style = style.descriptionStyle.copy(color = Color.Unspecified)
-                            )
+                                Description(
+                                    id = R.string.home_support_content,
+                                    style = style.descriptionStyle.copy(color = Color.Unspecified)
+                                )
+                            }
                         }
                     }
                 }
