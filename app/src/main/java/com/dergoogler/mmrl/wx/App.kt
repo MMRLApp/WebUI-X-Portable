@@ -1,7 +1,7 @@
 package com.dergoogler.mmrl.wx
 
 import android.util.Log
-import com.dergoogler.mmrl.platform.PlatformManager
+import androidx.lifecycle.lifecycleScope
 import com.dergoogler.mmrl.wx.app.utils.NotificationUtils
 import com.dergoogler.mmrl.wx.util.extractZipFromAssets
 import dagger.hilt.android.HiltAndroidApp
@@ -19,25 +19,23 @@ class App : LifecycleApplication() {
     override fun onCreate() {
         super.onCreate()
 
-        scope.launch(Dispatchers.IO) {
-            SuFile.AutoInit(this@App)
-        }
-
         NotificationUtils.init(this)
 
-        PlatformManager.setHiddenApiExemptions()
+        lifecycleScope.launch(Dispatchers.IO) {
+            SuFile.AutoInit(this@App)
 
-        try {
-            val filesDir = applicationContext.filesDir
-            // KSU WebUI Demo by KOWX712 @ GitHub
-            val output = File(filesDir, "modules/ksuwebui_demo")
-            // bad apple by xx (backslashxx) & KOWX712 @ GitHub
-            val output2 = File(filesDir, "modules/bad_apple")
-            applicationContext.extractZipFromAssets("webuix-demo.zip", output)
-            applicationContext.extractZipFromAssets("webuix-demo2.zip", output2)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Log.e(TAG, "onCreate: $e")
+            try {
+                val filesDir = applicationContext.filesDir
+                // KSU WebUI Demo by KOWX712 @ GitHub
+                val output = File(filesDir, "modules/ksuwebui_demo")
+                // bad apple by xx (backslashxx) & KOWX712 @ GitHub
+                val output2 = File(filesDir, "modules/bad_apple")
+                applicationContext.extractZipFromAssets("webuix-demo.zip", output)
+                applicationContext.extractZipFromAssets("webuix-demo2.zip", output2)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Log.e(TAG, "onCreate: $e")
+            }
         }
     }
 
