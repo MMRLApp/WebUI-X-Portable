@@ -25,6 +25,8 @@ import dev.mmrlx.nio.SuFile
 import dev.mmrlx.nio.inputStream
 import dev.mmrlx.utilities.obj.asOrDefault
 import dev.mmrlx.webui.bundle.Bundle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.apache.commons.compress.archivers.zip.ZipFile
 import java.io.File
 import java.io.InputStream
@@ -128,11 +130,6 @@ data class Module(
         return@lazy 0L
     }
 
-    val size: Long by lazy {
-        val directory = SuFile(adbPath.modulesDir, id)
-        calculateSizeFast(directory)
-    }
-
     private val shortcutManager = context?.getSystemService(ShortcutManager::class.java)
     val shortcutId get() = "shortcut_${id}_${webuiEngine.name.lowercase()}"
 
@@ -228,25 +225,44 @@ data class Module(
         }
     }.getOrNull()
 
+    suspend fun calculateSize(): Long = withContext(Dispatchers.IO) {
+        val root = SuFile(adbPath.modulesDir, id)
 
-    private fun calculateSizeFast(file: SuFile): Long {
-        // skip symbolic links entirely
-        if (file.isSymlink()) return 0L
-        if (file.isFile) return file.length()
+        if (!root.exists() || root.isSymlink()) {
+            return@withContext 0L
+        }
+
+        calculateSizeFast(root)
+    }
+
+    private fun calculateSizeFast(root: SuFile): Long {
+        val pending = ArrayDeque<SuFile>()
+        pending.add(root)
 
         var totalSize = 0L
-        val children = file.listFiles()
 
-        for (child in children) {
-            // skip symlinks before checking if it's a file or directory
-            if (child.isSymlink()) continue
+        while (pending.isNotEmpty()) {
+            val current = pending.removeLast()
 
-            totalSize += if (child.isFile) {
-                child.length()
-            } else {
-                calculateSizeFast(child)
+            if (current.isSymlink()) continue
+
+            when {
+                current.isFile -> {
+                    totalSize += current.length()
+                }
+
+                current.isDirectory -> {
+                    val children = current.listFiles() ?: continue
+
+                    for (child in children) {
+                        if (!child.isSymlink()) {
+                            pending.add(child)
+                        }
+                    }
+                }
             }
         }
+
         return totalSize
     }
 

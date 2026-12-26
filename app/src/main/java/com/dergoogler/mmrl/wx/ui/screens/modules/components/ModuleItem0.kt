@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +70,14 @@ internal fun ModuleItem0(
     val menu = userPreferences.modulesMenu
 
     val canWenUIAccessed = isAlive && (module.hasWebUI) && module.state != State.REMOVE
+
+    val moduleSize by produceState(
+        initialValue = 0L,
+        module,
+        menu
+    ) {
+        value = module.calculateSize()
+    }
 
     Box(
         modifier = Modifier
@@ -191,7 +201,8 @@ internal fun ModuleItem0(
                             modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
                             text = stats,
                             style = MMRLXTheme.typography.labelSmall,
-                            color = MMRLXTheme.colors.mutedForeground
+                            color = MMRLXTheme.colors.mutedForeground,
+                            keys = arrayOf(moduleSize)
                         ) {
                             if (menu.showSize) {
                                 composable {
@@ -201,7 +212,7 @@ internal fun ModuleItem0(
                                         tint = MMRLXTheme.colors.mutedForeground
                                     )
                                 }
-                                string(module.size.toFormattedFileSize())
+                                string(moduleSize.toFormattedFileSize())
                             }
 
                             if (menu.showSize && menu.showUpdatedTime) {

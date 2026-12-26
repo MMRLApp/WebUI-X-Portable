@@ -7,14 +7,14 @@ import android.os.storage.StorageManager
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import java.io.IOException
 
 data class ModuleAnalytics(
     private val context: Context,
     private val local: List<Module>,
+    val totalModulesUsageBytes: Long,
 ) {
     val totalModules = local.size
 
@@ -24,8 +24,6 @@ data class ModuleAnalytics(
     val totalEnabled = getTotalByState(com.dergoogler.mmrl.platform.content.State.ENABLE)
     val totalDisabled = getTotalByState(com.dergoogler.mmrl.platform.content.State.DISABLE)
     val totalUpdated = getTotalByState(com.dergoogler.mmrl.platform.content.State.UPDATE)
-
-    val totalModulesUsageBytes get() = local.sumOf { it.size }
 
     val totalDeviceStorageBytes: Long
         get() {
@@ -43,19 +41,23 @@ data class ModuleAnalytics(
             }
         }
 
-    val totalStorageUsage = totalModulesUsageBytes.toFloat() / totalDeviceStorageBytes.toFloat()
+    val totalStorageUsage get() = totalModulesUsageBytes.toFloat() / totalDeviceStorageBytes.toFloat()
 
     companion object {
         @Composable
         fun remember(modules: List<Module>): State<ModuleAnalytics> {
             val context = LocalContext.current
-            return remember(modules) {
-                derivedStateOf {
-                    ModuleAnalytics(
-                        context = context,
-                        local = modules,
-                    )
-                }
+            return produceState(
+                initialValue = ModuleAnalytics(context, emptyList(), 0L),
+                modules
+            ) {
+                val totalModulesUsageBytes = modules.sumOf { it.calculateSize() }
+
+                value = ModuleAnalytics(
+                    context = context,
+                    local = modules,
+                    totalModulesUsageBytes = totalModulesUsageBytes
+                )
             }
         }
     }
