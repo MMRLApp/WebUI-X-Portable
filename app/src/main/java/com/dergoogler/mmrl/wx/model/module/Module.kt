@@ -19,6 +19,7 @@ import com.dergoogler.mmrl.wx.R
 import com.dergoogler.mmrl.wx.datastore.model.WebUIEngine
 import com.dergoogler.mmrl.wx.datastore.providable.LocalUserPreferences
 import com.dergoogler.mmrl.wx.model.module.ModulePath.Companion.PROP_FILE
+import com.dergoogler.mmrl.wx.ui.webui.activity.WebUIActivity
 import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile
 import com.dergoogler.mmrl.wx.ui.webui.util.WebRootFile.Companion.toWebRootFile
 import dev.mmrlx.nio.SuFile
@@ -30,7 +31,6 @@ import kotlinx.coroutines.withContext
 import org.apache.commons.compress.archivers.zip.ZipFile
 import java.io.File
 import java.io.InputStream
-import com.dergoogler.mmrl.wx.ui.webui.activity.NewProcessWebUIActivity as MxWebUIActivity
 
 data class Module(
     val adbPath: AdbPath,
@@ -194,7 +194,7 @@ data class Module(
             return false
         }
 
-        val shortcutIntent = Intent(context, MxWebUIActivity::class.java).apply {
+        val shortcutIntent = Intent(context, WebUIActivity::class.java).apply {
             putExtra("MODULE_ID", id)
             action = Intent.ACTION_VIEW
             addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)

@@ -88,7 +88,7 @@
         </activity>
 
         <activity
-            android:name="${__packageName__}.ui.webui.activity.NewProcessWebUIActivity"
+            android:name="${__packageName__}.ui.webui.activity.WebUIActivity"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="intoExisting"
             android:hardwareAccelerated="true"
@@ -97,22 +97,6 @@
             android:label="WebUI X"
             android:permission="${webuiPermissionId}.permission.WEBUI_X"
             android:process="${webuiPermissionId}.process.webui"
-            android:taskAffinity="${applicationId}.WEBUI_X">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name="${__packageName__}.ui.webui.activity.ExistingProcessWebUIActivity"
-            android:autoRemoveFromRecents="true"
-            android:documentLaunchMode="intoExisting"
-            android:hardwareAccelerated="true"
-            android:enableOnBackInvokedCallback="true"
-            android:exported="true"
-            android:label="WebUI X"
-            android:permission="${webuiPermissionId}.permission.WEBUI_X"
             android:taskAffinity="${applicationId}.WEBUI_X">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

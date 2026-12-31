@@ -12,7 +12,7 @@ import com.dergoogler.mmrl.wx.datastore.providable.LocalUserPreferences
 import com.dergoogler.mmrl.wx.ui.component.LocalModule
 import com.dergoogler.mmrl.wx.ui.providable.LocalDestinationsNavigator
 import com.dergoogler.mmrl.wx.ui.providable.LocalModulesViewModel
-import com.dergoogler.mmrl.wx.ui.webui.activity.BaseWebUIActivity
+import com.dergoogler.mmrl.wx.ui.webui.activity.WebUIActivity
 import com.ramcosta.composedestinations.generated.destinations.ConfigEditorScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.ShortcutCreateScreenDestination
 import dev.mmrlx.compose.ui.Text
@@ -21,7 +21,7 @@ import dev.mmrlx.compose.ui.button.ButtonVariant
 import dev.mmrlx.compose.ui.dialog.Content
 import dev.mmrlx.compose.ui.dialog.Footer
 import dev.mmrlx.compose.ui.dialog.Title
-import dev.mmrlx.compose.ui.dialog.rememberDialog
+import dev.mmrlx.compose.ui.dialog.rememberDialogController
 import java.io.File
 
 @Composable
@@ -31,12 +31,10 @@ fun ModuleItem() {
     val prefs = LocalUserPreferences.current
     val navigator = LocalDestinationsNavigator.current
 
-    val removeDialog = rememberDialog()
+    val removeDialog = rememberDialogController()
     val viewModel = LocalModulesViewModel.current
     val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
     val selectionMode = selectedIds.isNotEmpty()
-
-    val launch = BaseWebUIActivity.launcher()
 
     ModuleItem0(
         module = module,
@@ -45,7 +43,7 @@ fun ModuleItem() {
         selectionMode = selectionMode,
         onClick = {
             if (selectionMode) viewModel.toggleSelection(module.id)
-            else launch()
+            else WebUIActivity.start(context, module.id)
         },
         onLongClick = { viewModel.toggleSelection(module.id) },
         indicator = {
