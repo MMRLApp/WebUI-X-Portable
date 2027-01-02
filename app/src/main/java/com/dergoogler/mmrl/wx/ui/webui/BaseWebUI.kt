@@ -5,6 +5,7 @@ import android.os.Build
 import android.system.OsConstants.O_RDONLY
 import androidx.compose.material3.ColorScheme
 import com.dergoogler.mmrl.ext.managerVersion
+import com.dergoogler.mmrl.wx.App.Companion.analytics
 import com.dergoogler.mmrl.wx.datastore.model.UserPreferences
 import com.dergoogler.mmrl.wx.datastore.model.WebUILaunchMode
 import com.dergoogler.mmrl.wx.datastore.model.WorkingMode
@@ -113,9 +114,9 @@ fun WebUI.base(
         fileSystemInterface()
         localStorageInterface()
         // legacy
-        legacyModuleInterface()
-        legacyFileInputInterface()
-        legacyFileOutputInterface()
+        if (analytics.isEnabled("legacy_moduleinterface", true)) legacyModuleInterface()
+        if (analytics.isEnabled("legacy_fileinputinterface", true)) legacyFileInputInterface()
+        if (analytics.isEnabled("legacy_fileoutputinterface", true)) legacyFileOutputInterface()
     }
     .backHandlers()
     .client {}
