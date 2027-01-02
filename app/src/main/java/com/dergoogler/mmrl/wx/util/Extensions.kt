@@ -2,7 +2,10 @@
 
 package com.dergoogler.mmrl.wx.util
 
+import android.app.ActivityManager
+import android.app.Application
 import android.content.Context
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -240,3 +243,12 @@ fun <T> RootCallable<T>.sync(args: Map<String, Any?>? = null): T = rootSync(args
 
 fun File.inputStream0(): InputStream =
     rootSync { FileInputStream(this).use { readBytes() } }.inputStream()
+
+fun Context.currentProcessName(): String? {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        return Application.getProcessName()
+    }
+    val pid = android.os.Process.myPid()
+    val am = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+    return am?.runningAppProcesses?.firstOrNull { it.pid == pid }?.processName
+}

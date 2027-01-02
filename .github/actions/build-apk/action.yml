@@ -26,6 +26,12 @@ inputs:
   keyPassword:
     description: "Key Password"
     required: true
+  windowsBuildId:
+    description: "Windows Build ID"
+    required: true
+  windowsPublisherId:
+    description: "Windows Publisher ID"
+    required: true
 
 outputs:
   name:
@@ -72,6 +78,15 @@ runs:
           echo "gpr.user=${{ inputs.username }}"
           echo "gpr.key=${{ inputs.token }}"
         } >> gradle.properties
+
+    - name: Set up Windows credentials
+      shell: bash
+      run: |
+        [ -f local.properties ] && [ "$(tail -c1 local.properties)" != "" ] && echo >> local.properties
+        {
+          echo "windowsBuildId=${{ inputs.windowsBuildId }}"
+          echo "windowsPublisherId=${{ inputs.windowsPublisherId }}"
+        } >> local.properties
 
     - name: Set up JDK
       uses: actions/setup-java@v4

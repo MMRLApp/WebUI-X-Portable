@@ -54,7 +54,7 @@ fun BasePathScope(
 fun ModuleScope(
     moduleId: String,
     toolbar: Boolean = true,
-    content: @Composable () -> Unit,
+    content: @Composable (Module) -> Unit,
 ) {
     val state by Module.rememberCreate(moduleId)
 
@@ -76,7 +76,7 @@ fun ModuleScope(
             val module = (state as ModuleUIState.Ready).module
 
             CompositionLocalProvider(LocalModule provides module) {
-                content()
+                content(module)
             }
         }
 

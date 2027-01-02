@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.dergoogler.mmrl.ext.none
+import com.dergoogler.mmrl.wx.App
 import com.dergoogler.mmrl.wx.datastore.providable.LocalUserPreferences
 import com.dergoogler.mmrl.wx.ui.component.LocalModule
 import com.dergoogler.mmrl.wx.ui.component.ModuleScope
@@ -31,6 +34,23 @@ import dev.mmrlx.webui.WebUIContextMenu
 @Composable
 fun WebUIScreen(id: String, isNavigationStack: Boolean = false) {
     ModuleScope(id, toolbar = false) {
+        var hasTrackedOpen by rememberSaveable(it.id) { mutableStateOf(false) }
+
+        LaunchedEffect(it.id) {
+            if (!hasTrackedOpen) {
+                hasTrackedOpen = true
+                App.analytics.track(
+                    "webui_opened",
+                    mapOf(
+                        "id" to it.id,
+                        "name" to it.name,
+                        "version" to it.version,
+                        "versionCode" to it.versionCode
+                    )
+                )
+            }
+        }
+
         WebUIRecomposer {
             if (isNavigationStack) {
                 Scaffold(
