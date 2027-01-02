@@ -18,6 +18,7 @@ import com.dergoogler.mmrl.ui.theme.MMRLAppTheme
 import com.dergoogler.mmrl.wx.datastore.UserPreferencesRepository
 import com.dergoogler.mmrl.wx.datastore.model.WebUIEngine
 import com.dergoogler.mmrl.wx.datastore.providable.LocalUserPreferences
+import com.dergoogler.mmrl.wx.model.flags.CoreFeatureFlags
 import com.dergoogler.mmrl.wx.ui.providable.LocalBrowser
 import com.dergoogler.mmrl.wx.ui.providable.LocalDestinationsNavigator
 import com.dergoogler.mmrl.wx.viewmodel.LocalSettings
@@ -95,23 +96,25 @@ fun BaseActivity.setBaseContent(
         )
     }
 
-    SuFileComposition {
-        MMRLXTheme(
-            darkTheme = isDarkMode
-        ) {
-            MMRLAppTheme(
-                darkMode = preferences.isDarkMode(),
-                navController = navController,
-                themeColor = preferences.themeColor,
-                providerValues = arrayOf(
-                    LocalUserPreferences provides preferences,
-                    LocalNavController provides navController,
-                    LocalSettings provides settings,
-                    LocalBrowser provides browserUriHandler,
-                    LocalDestinationsNavigator provides navigator
-                ),
-                content = content
-            )
+    CoreFeatureFlags.Provide {
+        SuFileComposition {
+            MMRLXTheme(
+                darkTheme = isDarkMode
+            ) {
+                MMRLAppTheme(
+                    darkMode = preferences.isDarkMode(),
+                    navController = navController,
+                    themeColor = preferences.themeColor,
+                    providerValues = arrayOf(
+                        LocalUserPreferences provides preferences,
+                        LocalNavController provides navController,
+                        LocalSettings provides settings,
+                        LocalBrowser provides browserUriHandler,
+                        LocalDestinationsNavigator provides navigator
+                    ),
+                    content = content
+                )
+            }
         }
     }
 }

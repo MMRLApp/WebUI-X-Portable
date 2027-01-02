@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import com.dergoogler.mmrl.ext.exception.BrickException
+import com.dergoogler.mmrl.wx.model.flags.LegacyInterfaceFlags
 import com.dergoogler.mmrl.wx.ui.webui.WebUIScreen
 import com.dergoogler.mmrl.wx.util.BaseActivity
 import com.dergoogler.mmrl.wx.util.setBaseContent
@@ -21,7 +22,9 @@ open class WebUIActivity : BaseActivity() {
             ?: throw BrickException("moduleId cannot be null or empty")
 
         setBaseContent {
-            WebUIScreen(moduleId)
+            LegacyInterfaceFlags.Provide {
+                WebUIScreen(moduleId)
+            }
         }
     }
 

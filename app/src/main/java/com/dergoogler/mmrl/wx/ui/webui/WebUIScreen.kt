@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.dergoogler.mmrl.ext.none
 import com.dergoogler.mmrl.wx.App
 import com.dergoogler.mmrl.wx.datastore.providable.LocalUserPreferences
+import com.dergoogler.mmrl.wx.model.flags.LegacyInterfaceFlags
 import com.dergoogler.mmrl.wx.ui.component.LocalModule
 import com.dergoogler.mmrl.wx.ui.component.ModuleScope
 import com.dergoogler.mmrl.wx.ui.providable.LocalBrowser
@@ -56,8 +57,6 @@ fun WebUIScreen(id: String, isNavigationStack: Boolean = false) {
                 Scaffold(
                     contentWindowInsets = WindowInsets.none
                 ) {
-
-
                     WebUIScreen0(isNavigationStack)
                 }
 
@@ -71,6 +70,7 @@ fun WebUIScreen(id: String, isNavigationStack: Boolean = false) {
 
 @Composable
 private fun WebUIScreen0(isNavigationStack: Boolean = false) {
+    val legacyInterfaceFlags = LegacyInterfaceFlags.current
     val navigator = LocalDestinationsNavigator.current
     val browser = LocalBrowser.current
     val module = LocalModule.current
@@ -100,7 +100,8 @@ private fun WebUIScreen0(isNavigationStack: Boolean = false) {
                 module = module,
                 colorScheme = colorScheme,
                 prefs = prefs,
-                isDebug = isDebug
+                isDebug = isDebug,
+                legacyInterfaceFlags = legacyInterfaceFlags
             )
             .factories {
                 // in no activity mode `activity.finish()` will close the app. override it.

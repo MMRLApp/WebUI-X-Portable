@@ -1,4 +1,4 @@
-package com.dergoogler.mmrl.wx.util
+package com.dergoogler.mmrl.wx.util.analytics
 
 import android.content.Context
 import android.os.Build
@@ -22,53 +22,24 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.serializer
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
-
-@Composable
-fun rememberFeatureFlag(
-    key: String,
-    defaultValue: Boolean = false,
-    analytics: SnpAnalytics = App.analytics,
-): State<Boolean> {
-    val state = remember(analytics, key) {
-        mutableStateOf(analytics.isEnabled(key, defaultValue))
-    }
-
-    DisposableEffect(analytics, key) {
-        val isDisposed = AtomicBoolean(false)
-        state.value = analytics.isEnabled(key, defaultValue)
-        analytics.refreshFlags { result ->
-            if (isDisposed.get()) return@refreshFlags
-            result
-                .onSuccess { snapshot ->
-                    val enabled = snapshot.isEnabled(key)
-                    Log.d("Flags", "$key=$enabled")
-                    state.value = enabled
-                }
-                .onFailure { error ->
-                    Log.w("Flags", "Refresh failed: ${error.message}")
-                }
-        }
-
-        onDispose {
-            isDisposed.set(true)
-        }
-    }
-
-    return state
-}
 
 fun Context.getAnalyticsCountryCode(): String {
     val tm = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
     val networkCountry = tm?.networkCountryIso?.takeIf { it.length == 2 }
     val simCountry = tm?.simCountryIso?.takeIf { it.length == 2 }
-    val localeCountry = resources.configuration.locales[0]?.country
-        ?.takeIf { it.length == 2 }
+    val localeCountry = resources.configuration.locales[0]?.country?.takeIf { it.length == 2 }
         ?: Locale.getDefault().country
-    return (networkCountry ?: simCountry ?: localeCountry)
-        .uppercase(Locale.ROOT)
+    return (networkCountry ?: simCountry ?: localeCountry).uppercase(Locale.ROOT)
         .ifBlank { "UNKNOWN" }
 }
 

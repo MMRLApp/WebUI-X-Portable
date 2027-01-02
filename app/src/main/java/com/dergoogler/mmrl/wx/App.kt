@@ -7,7 +7,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.dergoogler.mmrl.wx.app.utils.NotificationUtils
 import com.dergoogler.mmrl.wx.datastore.UserPreferencesRepository
-import com.dergoogler.mmrl.wx.util.AppAnalyticsObserver
+import com.dergoogler.mmrl.wx.util.analytics.AppAnalyticsObserver
 import com.dergoogler.mmrl.wx.util.currentProcessName
 import com.dergoogler.mmrl.wx.util.extractZipFromAssets
 import com.dergoogler.mmrl.wx.util.installCrashHandler

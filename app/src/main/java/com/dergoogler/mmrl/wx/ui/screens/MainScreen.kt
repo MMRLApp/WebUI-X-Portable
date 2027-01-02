@@ -11,17 +11,16 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import com.dergoogler.mmrl.ext.none
 import com.dergoogler.mmrl.ui.providable.LocalNavController
 import com.dergoogler.mmrl.wx.datastore.providable.LocalUserPreferences
+import com.dergoogler.mmrl.wx.model.flags.CoreFeatureFlags
 import com.dergoogler.mmrl.wx.ui.component.events.BloodDripOverlay
 import com.dergoogler.mmrl.wx.ui.component.events.SnowfallOverlay
 import com.dergoogler.mmrl.wx.ui.providable.LocalModulesViewModel
-import com.dergoogler.mmrl.wx.util.rememberFeatureFlag
 import com.dergoogler.mmrl.wx.viewmodel.ModulesViewModel
 import com.ramcosta.composedestinations.DestinationsNavHost
 import com.ramcosta.composedestinations.animations.NavHostAnimatedDestinationStyle
@@ -31,9 +30,7 @@ import java.time.LocalDate
 
 @Composable
 fun MainScreen() {
-    val snowfall by rememberFeatureFlag("snowfall", false)
-    val bloodDrips by rememberFeatureFlag("blooddrips", false)
-
+    val flags = CoreFeatureFlags.current
     val prefs = LocalUserPreferences.current
     val navController = LocalNavController.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -62,11 +59,11 @@ fun MainScreen() {
     }
 
     if (!prefs.optOutAppEvents) {
-        if (snowfall) {
+        if (flags.snowfall) {
             SnowfallOverlay()
         }
 
-        if (bloodDrips) {
+        if (flags.bloodDrips) {
             BloodDripOverlay(
                 streakCount = LocalDate.now().dayOfMonth * 4,
             )
