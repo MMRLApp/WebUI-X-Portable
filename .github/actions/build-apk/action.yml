@@ -84,8 +84,8 @@ runs:
       run: |
         [ -f local.properties ] && [ "$(tail -c1 local.properties)" != "" ] && echo >> local.properties
         {
-          echo "windowsBuildId=${{ inputs.windowsBuildId }}"
-          echo "windowsPublisherId=${{ inputs.windowsPublisherId }}"
+          echo "WINDOWS_BUILD_ID=${{ inputs.windowsBuildId }}"
+          echo "WINDOWS_PUBLISHER_ID=${{ inputs.windowsPublisherId }}"
         } >> local.properties
 
     - name: Set up JDK
