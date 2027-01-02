@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flavor: [official, spoofed]
+        flavor: [ official, spoofed ]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,11 +52,13 @@ jobs:
           username: ${{ secrets.ACTOR }}
           token: ${{ secrets.GH_TOKEN }}
           flavor: ${{ matrix.flavor }}
-          buildType: "release"
+          buildType: ${{ github.event.inputs.track == 'production' && 'release' || github.event.inputs.track }}
           keyStore: ${{ secrets.KEY_STORE }}
           keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
           keyAlias: ${{ secrets.KEY_ALIAS }}
           keyPassword: ${{ secrets.KEY_PASSWORD }}
+          windowsBuildId: ${{ secrets.WINDOWS_BUILD_ID }}
+          windowsPublisherId: ${{ secrets.WINDOWS_PUBLISHER_ID }}
 
   # Release to Telegram
   release-telegram:
@@ -64,6 +66,8 @@ jobs:
     name: Release to Telegram
     needs: build-release
     uses: ./.github/workflows/telegram.yml
+    with:
+      track: ${{ github.event.inputs.track }}
     secrets: inherit
 
   # Release to GitHub
@@ -72,6 +76,8 @@ jobs:
     name: Release to GitHub
     needs: build-release
     uses: ./.github/workflows/github.yml
+    with:
+      track: ${{ github.event.inputs.track }}
     secrets: inherit
 
   # Release to Play Store
@@ -104,7 +110,16 @@ jobs:
             echo "gpr.user=${{ secrets.ACTOR }}"
             echo "gpr.key=${{ secrets.GH_TOKEN }}"
           } >> gradle.properties
-        
+
+      - name: Set up Windows credentials
+        shell: bash
+        run: |
+          [ -f local.properties ] && [ "$(tail -c1 local.properties)" != "" ] && echo >> local.properties
+          {
+          echo "WINDOWS_BUILD_ID=${{ inputs.WINDOWS_BUILD_ID }}"
+          echo "WINDOWS_PUBLISHER_ID=${{ inputs.WINDOWS_PUBLISHER_ID }}"
+          } >> local.properties
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:

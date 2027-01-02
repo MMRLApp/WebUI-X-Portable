@@ -9,6 +9,7 @@ import com.dergoogler.mmrl.wx.datastore.model.UserPreferences
 import com.dergoogler.mmrl.wx.datastore.model.WebUILaunchMode
 import com.dergoogler.mmrl.wx.datastore.model.WorkingMode
 import com.dergoogler.mmrl.wx.datastore.model.WorkingMode.Companion.isRoot
+import com.dergoogler.mmrl.wx.model.flags.LegacyInterfaceFlagsData
 import com.dergoogler.mmrl.wx.model.module.Module
 import com.dergoogler.mmrl.wx.ui.webui.interfaces.appInterface
 import com.dergoogler.mmrl.wx.ui.webui.interfaces.fileSystemInterface
@@ -53,6 +54,7 @@ fun WebUI.base(
     colorScheme: ColorScheme,
     prefs: UserPreferences,
     isDebug: Boolean = false,
+    legacyInterfaceFlags: LegacyInterfaceFlagsData,
 ): WebUI = this.factories {
     inputStreamFactory { paths ->
         val path = paths.first
@@ -113,9 +115,9 @@ fun WebUI.base(
         fileSystemInterface()
         localStorageInterface()
         // legacy
-        legacyModuleInterface()
-        legacyFileInputInterface()
-        legacyFileOutputInterface()
+        if (legacyInterfaceFlags.moduleInterface) legacyModuleInterface()
+        if (legacyInterfaceFlags.fileInputInterface) legacyFileInputInterface()
+        if (legacyInterfaceFlags.fileOutputInterface) legacyFileOutputInterface()
     }
     .backHandlers()
     .client {}

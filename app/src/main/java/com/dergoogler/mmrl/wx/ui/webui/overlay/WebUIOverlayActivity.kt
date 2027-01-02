@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.core.net.toUri
 import com.dergoogler.mmrl.wx.datastore.UserPreferencesRepository
 import com.dergoogler.mmrl.wx.datastore.model.UserPreferences
+import com.dergoogler.mmrl.wx.model.flags.LegacyInterfaceFlags
 import com.dergoogler.mmrl.wx.model.module.AdbPath
 import com.dergoogler.mmrl.wx.model.module.Module
 import com.dergoogler.mmrl.wx.model.module.Module.Companion.readProps
@@ -45,6 +46,8 @@ class WebUIOverlayActivity: OverlayActivity() {
         val prefs = userPreferencesRepository.data.first()
         val module = loadModule(intent, prefs, kontext)
 
+        val legacyInterfaceFlags = LegacyInterfaceFlags.get()
+
         val directory =
             requireNotNull(intent.getStringExtra(EXTRA_DIRECTORY)?.takeIf(String::isNotBlank)) {
                 "Missing directory"
@@ -55,6 +58,8 @@ class WebUIOverlayActivity: OverlayActivity() {
                 module = module,
                 colorScheme = prefs.colorScheme(kontext),
                 prefs = prefs,
+                isDebug = false,
+                legacyInterfaceFlags = legacyInterfaceFlags
             )
             .settings {
                 extra["windowManager"] = kontext.windowManager

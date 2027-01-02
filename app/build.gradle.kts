@@ -1,5 +1,7 @@
+
 import app.cash.licensee.ViolationAction
 import com.android.build.api.variant.impl.VariantOutputImpl
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.self.application)
@@ -14,6 +16,26 @@ plugins {
 val baseAppName = "WebUI X"
 val mmrlBaseApplicationId = "com.dergoogler.mmrl"
 val basePackageName = "$mmrlBaseApplicationId.wx"
+
+fun configuredValue(name: String): Provider<String> {
+    return providers.environmentVariable(name)
+        .orElse(
+            providers.provider {
+                val file = rootProject.file("local.properties")
+
+                if (!file.isFile) {
+                    null
+                } else {
+                    file.inputStream().use { stream ->
+                        Properties()
+                            .apply { load(stream) }
+                            .getProperty(name)
+                    }
+                }
+            }
+        )
+        .orElse(providers.gradleProperty(name))
+}
 
 android {
     namespace = basePackageName
@@ -70,34 +92,6 @@ android {
             buildConfigField("Boolean", "IS_SPOOFED_BUILD", "false")
         }
 
-        create("internal") {
-            dimension = "distribution"
-            applicationIdSuffix  = ".internal"
-            resValue("string", "app_name", "[ᛁ] $baseAppName")
-            buildConfigField("Boolean", "IS_SPOOFED_BUILD", "false")
-        }
-
-        create("alpha") {
-            dimension = "distribution"
-            applicationIdSuffix  = ".alpha"
-            resValue("string", "app_name", "[ᚨ] $baseAppName")
-            buildConfigField("Boolean", "IS_SPOOFED_BUILD", "false")
-        }
-
-        create("beta") {
-            dimension = "distribution"
-            applicationIdSuffix  = ".beta"
-            resValue("string", "app_name", "[ᛒ] $baseAppName")
-            buildConfigField("Boolean", "IS_SPOOFED_BUILD", "false")
-        }
-
-        create("rc") {
-            dimension = "distribution"
-            applicationIdSuffix  = ".rc"
-            resValue("string", "app_name", "[ᚱ] $baseAppName")
-            buildConfigField("Boolean", "IS_SPOOFED_BUILD", "false")
-        }
-
         create("spoofed") {
             dimension = "distribution"
             applicationId = generateRandomPackageName()
@@ -127,8 +121,15 @@ android {
 
         create("playstore") {
             initWith(buildTypes.getByName("release"))
+            buildConfigField("Boolean", "IS_GOOGLE_PLAY_BUILD", "true")
             matchingFallbacks += listOf("debug", "release")
             versionNameSuffix = "-playstore"
+        }
+
+        create("beta") {
+            initWith(buildTypes.getByName("release"))
+            matchingFallbacks += listOf("debug", "release")
+            versionNameSuffix = "-beta"
         }
 
         debug {
@@ -153,6 +154,8 @@ android {
             buildConfigField("String", "LATEST_COMMIT_ID", "\"${commitId}\"")
             buildConfigField("String", "LATEST_BRANCH", "\"${branchName}\"")
             buildConfigField("String", "ORIGIN", "\"${originUrl}\"")
+            buildConfigField("String", "WINDOWS_BUILD_ID", "\"${configuredValue("WINDOWS_BUILD_ID").get()}\"")
+            buildConfigField("String", "WINDOWS_PUBLISHER_ID", "\"${configuredValue("WINDOWS_PUBLISHER_ID").get()}\"")
 
             manifestPlaceholders["__packageName__"] = basePackageName
         }
@@ -315,6 +318,7 @@ dependencies {
     implementation(libs.mmrlx.webui.dex)
     implementation(libs.mmrlx.bundle)
     implementation(libs.mmrlx.nio)
+    implementation(libs.snp.analytics)
 
     implementation("com.github.MMRLApp.RootThread:thread:0.0.3")
     implementation("org.jsoup:jsoup:1.18.3")

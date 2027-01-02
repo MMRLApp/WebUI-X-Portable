@@ -283,4 +283,5 @@
     <string name="add_header">Add header</string>
     <string name="suggestions">Suggestions</string>
     <string name="save">Save</string>
+    <string name="settings_telemetry">Telemetry</string>
 </resources>
