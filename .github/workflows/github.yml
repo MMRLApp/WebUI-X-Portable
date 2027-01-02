@@ -23,8 +23,8 @@ jobs:
       - name: Resolve artifact names
         id: names
         run: |
-          OFFICIAL_ARTIFACT="official-${{ env.TRACK_SUFFIX }}"
-          SPOOFED_ARTIFACT="spoofed-${{ env.TRACK_SUFFIX }}"
+          OFFICIAL_ARTIFACT="official-${{ env.TRACK_SUFFIX }}-apk"
+          SPOOFED_ARTIFACT="spoofed-${{ env.TRACK_SUFFIX }}-apk"
 
           echo "OFFICIAL_ARTIFACT=$OFFICIAL_ARTIFACT" >> $GITHUB_OUTPUT
           echo "SPOOFED_ARTIFACT=$SPOOFED_ARTIFACT" >> $GITHUB_OUTPUT

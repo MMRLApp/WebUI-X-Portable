@@ -26,8 +26,8 @@ jobs:
       - name: Resolve artifact names
         id: names
         run: |
-          echo "OFFICIAL_ARTIFACT=official-${{ env.TRACK_SUFFIX }}" >> $GITHUB_OUTPUT
-          echo "SPOOFED_ARTIFACT=spoofed-${{ env.TRACK_SUFFIX }}" >> $GITHUB_OUTPUT
+          echo "OFFICIAL_ARTIFACT=official-${{ env.TRACK_SUFFIX }}-apk" >> $GITHUB_OUTPUT
+          echo "SPOOFED_ARTIFACT=spoofed-${{ env.TRACK_SUFFIX }}-apk" >> $GITHUB_OUTPUT
 
       - name: Download Official Release APK
         uses: actions/download-artifact@v4
