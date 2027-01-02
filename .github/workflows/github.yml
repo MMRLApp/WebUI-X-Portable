@@ -2,57 +2,65 @@ name: Release to GitHub
 
 on:
   workflow_call:
-
-env:
-  OFFICIAL_NAME: "official-release-apk"
-  SPOOFED_NAME: "spoofed-release-apk"
+    inputs:
+      track:
+        description: "Release track (production or beta)"
+        required: true
+        type: string
 
 jobs:
   release-gh:
     name: Release GH
     runs-on: ubuntu-latest
+    env:
+      TRACK_SUFFIX: ${{ inputs.track == 'production' && 'release' || inputs.track }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      - name: Resolve artifact names
+        id: names
+        run: |
+          OFFICIAL_ARTIFACT="official-${{ env.TRACK_SUFFIX }}"
+          SPOOFED_ARTIFACT="spoofed-${{ env.TRACK_SUFFIX }}"
+
+          echo "OFFICIAL_ARTIFACT=$OFFICIAL_ARTIFACT" >> $GITHUB_OUTPUT
+          echo "SPOOFED_ARTIFACT=$SPOOFED_ARTIFACT" >> $GITHUB_OUTPUT
+
       - name: Download Official Release APK
         uses: actions/download-artifact@v4
         with:
-          name: ${{ env.OFFICIAL_NAME }}
+          name: ${{ steps.names.outputs.OFFICIAL_ARTIFACT }}
           path: official-apk
 
       - name: Download Spoofed Release APK
         uses: actions/download-artifact@v4
         with:
-          name: ${{ env.SPOOFED_NAME }}
+          name: ${{ steps.names.outputs.SPOOFED_ARTIFACT }}
           path: spoofed-apk
 
       - name: Find APKs by name
         id: find_apks
         run: |
-          # Look for official APK matching the artifact name
           OFFICIAL_APK_PATH=$(find official-apk -maxdepth 1 -type f -name "*.apk" -print -quit)
           SPOOFED_APK_PATH=$(find spoofed-apk -maxdepth 1 -type f -name "*.apk" -print -quit)
 
           echo "OFFICIAL_APK_PATH=$OFFICIAL_APK_PATH" >> $GITHUB_OUTPUT
           echo "SPOOFED_APK_PATH=$SPOOFED_APK_PATH" >> $GITHUB_OUTPUT
-
-          OFFICIAL_NAME=$(basename "$OFFICIAL_APK_PATH")
-          echo "OFFICIAL_NAME=$OFFICIAL_NAME" >> $GITHUB_OUTPUT
-
-          SPOOFED_NAME=$(basename "$SPOOFED_APK_PATH")
-          echo "SPOOFED_NAME=$SPOOFED_NAME" >> $GITHUB_OUTPUT
+          echo "OFFICIAL_NAME=$(basename "$OFFICIAL_APK_PATH")" >> $GITHUB_OUTPUT
+          echo "SPOOFED_NAME=$(basename "$SPOOFED_APK_PATH")" >> $GITHUB_OUTPUT
 
       - name: Get commit info and build timestamp
         id: meta
         run: |
           BUILD_DATE=$(date +"%Y-%m-%d %H:%M:%S")
           VERSION=$(git rev-list --count HEAD || echo 0)
-          
+          BRANCH_NAME="${GITHUB_REF_NAME:-main}"
+
           if [ -f commits.sh ]; then
-            MESSAGE=$(bash commits.sh 10000 "${{ env.BRANCH_NAME }}")
+            MESSAGE=$(bash commits.sh 10000 "$BRANCH_NAME")
           else
             MESSAGE="Latest commits not available."
           fi
@@ -79,7 +87,7 @@ jobs:
         id: create_release
         uses: actions/create-release@v1
         with:
-          prerelease: ${{ github.event.inputs.track == 'beta' }}
+          prerelease: ${{ inputs.track == 'beta' }}
           tag_name: v${{ env.VERSION }}
           release_name: v${{ env.VERSION }}
           body: |

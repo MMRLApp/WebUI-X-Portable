@@ -2,38 +2,48 @@ name: Release to Telegram
 
 on:
   workflow_call:
+    inputs:
+      track:
+        description: "Release track (production or beta)"
+        required: true
+        type: string
 
 env:
   BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
-  OFFICIAL_NAME: "official-release-apk"
-  SPOOFED_NAME: "spoofed-release-apk"
 
 jobs:
   release-tg:
     name: Release TG
     runs-on: ubuntu-latest
+    env:
+      TRACK_SUFFIX: ${{ inputs.track == 'production' && 'release' || inputs.track }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      - name: Resolve artifact names
+        id: names
+        run: |
+          echo "OFFICIAL_ARTIFACT=official-${{ env.TRACK_SUFFIX }}" >> $GITHUB_OUTPUT
+          echo "SPOOFED_ARTIFACT=spoofed-${{ env.TRACK_SUFFIX }}" >> $GITHUB_OUTPUT
+
       - name: Download Official Release APK
         uses: actions/download-artifact@v4
         with:
-          name: ${{ env.OFFICIAL_NAME }}
+          name: ${{ steps.names.outputs.OFFICIAL_ARTIFACT }}
           path: official-apk
 
       - name: Download Spoofed Release APK
         uses: actions/download-artifact@v4
         with:
-          name: ${{ env.SPOOFED_NAME }}
+          name: ${{ steps.names.outputs.SPOOFED_ARTIFACT }}
           path: spoofed-apk
 
       - name: Find APKs by name
         id: find_apks
         run: |
-          # Look for official APK matching the artifact name
           OFFICIAL_APK_PATH=$(find official-apk -maxdepth 1 -type f -name "*.apk" -print -quit)
           SPOOFED_APK_PATH=$(find spoofed-apk -maxdepth 1 -type f -name "*.apk" -print -quit)
 
@@ -69,7 +79,7 @@ jobs:
             ${{ env.MESSAGE }}
 
             Branch: ${{ env.BRANCH_NAME }}
-            Track: ${{ github.event.inputs.track }}
+            Track: ${{ inputs.track }}
             [Workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
           files: |
             ${{ steps.find_apks.outputs.OFFICIAL_APK_PATH }}
